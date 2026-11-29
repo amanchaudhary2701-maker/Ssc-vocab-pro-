@@ -4,5 +4,11 @@
       "path": "/api/daily-ssc-test",
       "schedule": "30 3 * * *"
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/app_live_patch.js",
+      "destination": "/api/live-patch"
+    }
   ]
 }
