@@ -9693,23 +9693,32 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
             }
             showSt(`⚡ All files uploaded! Committing to GitHub...`, true);
 
+            // Re-fetch latest HEAD right before committing so background bot commits NEVER cause a 422 conflict!
+            const freshRefR = await fetch(`${baseApi}/git/ref/heads/${branch}?t=${Date.now()}`, { headers: ghHdrs });
+            const freshHeadSha = freshRefR.ok ? (await freshRefR.json()).object.sha : headSha;
+            const freshComR = await fetch(`${baseApi}/git/commits/${freshHeadSha}`, { headers: ghHdrs });
+            const freshTreeSha = freshComR.ok ? (await freshComR.json()).tree.sha : commitJ.tree.sha;
+
             const treeR = await fetch(`${baseApi}/git/trees`, {
               method: 'POST', headers: ghHdrs,
-              body: JSON.stringify({ base_tree: commitJ.tree.sha, tree: treeItems })
+              body: JSON.stringify({ base_tree: freshTreeSha, tree: treeItems })
             });
             if (!treeR.ok) throw new Error('Git tree create failed');
             const treeJ = await treeR.json();
             const newComR = await fetch(`${baseApi}/git/commits`, {
               method: 'POST', headers: ghHdrs,
-              body: JSON.stringify({ message: `⚡ Turbo Live Update (${entries.length} files)`, tree: treeJ.sha, parents: [headSha] })
+              body: JSON.stringify({ message: `⚡ Turbo Live Update (${entries.length} files)`, tree: treeJ.sha, parents: [freshHeadSha] })
             });
             if (!newComR.ok) throw new Error('Git commit create failed');
             const newComJ = await newComR.json();
             const patchR = await fetch(`${baseApi}/git/refs/heads/${branch}`, {
               method: 'PATCH', headers: ghHdrs,
-              body: JSON.stringify({ sha: newComJ.sha })
+              body: JSON.stringify({ sha: newComJ.sha, force: true })
             });
-            if (!patchR.ok) throw new Error('Git branch update failed');
+            if (!patchR.ok) {
+              const pe = await patchR.text().catch(() => '');
+              throw new Error(`Git branch update failed (${patchR.status}) ${pe.slice(0, 80)}`);
+            }
           } else {
             const b64 = await new Promise((res, rej) => {
               const r = new FileReader();
@@ -11811,9 +11820,14 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
 
       <div id="admin-gen-step" class="hidden space-y-4">
         <!-- V180_ADMIN_MODE_SWITCH_START -->
-        <div class="p-1 rounded-2xl bg-slate-950 border border-amber-400/40 grid grid-cols-2 gap-1">
-          <button type="button" id="v180-adm-mode-ssc" onclick="window.setV180AdminMode('ssc')" class="py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 text-xs font-black shadow transition">🎓 SSC Admin Mode</button>
-          <button type="button" id="v180-adm-mode-rw" onclick="window.setV180AdminMode('railway')" class="py-2 px-3 rounded-xl bg-transparent text-amber-300 text-xs font-black transition">🚂 Railway Admin Mode</button>
+        <div class="space-y-2">
+          <div class="p-1 rounded-2xl bg-slate-950 border border-amber-400/40 grid grid-cols-2 gap-1">
+            <button type="button" id="v180-adm-mode-ssc" onclick="window.setV180AdminMode('ssc')" class="py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 text-xs font-black shadow transition">🎓 SSC Admin Mode</button>
+            <button type="button" id="v180-adm-mode-rw" onclick="window.setV180AdminMode('railway')" class="py-2 px-3 rounded-xl bg-transparent text-amber-300 text-xs font-black transition">🚂 Railway Admin Mode</button>
+          </div>
+          <div id="v181-adm-mode-banner" class="hidden px-3 py-2 rounded-xl bg-orange-500/20 border border-orange-400/60 text-amber-200 text-[11px] font-black flex items-center justify-between gap-2">
+            <span>🚂 RAILWAY ADMIN ACTIVE — Sabhi PDFs &amp; Tests seedha Railway Portal me jayenge!</span>
+          </div>
         </div>
         <!-- V180_ADMIN_MODE_SWITCH_END -->
         <div class="grid grid-cols-4 sm:grid-cols-8 gap-1 p-1 rounded-xl bg-slate-950/90 border border-slate-700/80">
@@ -25075,7 +25089,36 @@ INPUT JSON:
     activePortal = (mode === 'railway') ? 'railway' : 'ssc';
     try { localStorage.setItem(PORTAL_KEY, activePortal); } catch(e) {}
     const rwEl = document.getElementById('v178-railway-portal');
-    if (activePortal === 'railway') {
+    window.setV180AdminMode = function(mode) {
+    const isRw = mode === 'railway';
+    const bS = document.getElementById('v180-adm-mode-ssc');
+    const bR = document.getElementById('v180-adm-mode-rw');
+    const ban = document.getElementById('v181-adm-mode-banner');
+    if (bS) bS.className = !isRw
+      ? 'py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 text-xs font-black shadow transition'
+      : 'py-2 px-3 rounded-xl bg-transparent text-cyan-300 text-xs font-black transition';
+    if (bR) bR.className = isRw
+      ? 'py-2 px-3 rounded-xl bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 text-xs font-black shadow transition'
+      : 'py-2 px-3 rounded-xl bg-transparent text-amber-300 text-xs font-black transition';
+    if (ban) ban.classList.toggle('hidden', !isRw);
+
+    const vocabTabBtn = document.querySelector('.adm-tab-btn[data-admtab="vocab"]');
+    if (vocabTabBtn) vocabTabBtn.classList.toggle('hidden', isRw);
+
+    const destEl = document.getElementById('v163-pt-dest');
+    const subjEl = document.getElementById('v163-pt-subj');
+    if (destEl) destEl.value = isRw ? 'railway' : 'home_test';
+    if (subjEl) subjEl.value = isRw ? 'Railway' : 'Geography';
+    const pdfSubEl = document.getElementById('adm-pdf-subject');
+    if (pdfSubEl && isRw) pdfSubEl.value = 'Science';
+
+    const targetBtn = document.querySelector(isRw ? '.adm-tab-btn[data-admtab="pdftest"]' : '.adm-tab-btn[data-admtab="keys"]');
+    if (targetBtn) targetBtn.click();
+
+    if (typeof showToast === 'function') showToast(isRw ? '🚂 Railway Admin Mode ON — PDF→Test & Uploads ab Railway Portal me jayenge!' : '🎓 SSC Admin Mode ON!');
+  };
+
+  if (activePortal === 'railway') {
       rwEl?.classList.remove('hidden');
       document.body.style.overflow = 'hidden';
       window.switchRwTab(rwTab);
@@ -25226,36 +25269,81 @@ INPUT JSON:
     if (!box) return;
 
     if (rwTab === 'home') {
-      const exams = ['RRB NTPC', 'RRB Group-D', 'RRB ALP/Tech', 'RPF SI/Const', 'RRB JE'];
+      const exams = ['RRB NTPC', 'RRB Group-D', 'RRB ALP', 'RPF SI', 'RRB JE'];
       const admRw = getAdminRailwayTests();
       const solvedCnt = Object.keys(rwPyqAns).length;
       const rightCnt = Object.entries(rwPyqAns).filter(([i, o]) => RW_PYQS[i] && RW_PYQS[i].a === o).length;
       const acc = solvedCnt ? Math.round((rightCnt / solvedCnt) * 100) : 0;
+      const goalPct = Math.min(100, Math.round((solvedCnt / 20) * 100));
       const fc = RW_FLASHCARDS[rwFlashIdx];
+      const mkCnt = (() => { try { return (JSON.parse(localStorage.getItem('ssc_mistake_notebook_v1') || '[]') || []).filter(m => !m.mastered).length; } catch(e) { return 0; } })();
 
       box.innerHTML = `
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          ${exams.map(e => `<button type="button" onclick="window.setRwExam('${e}')" class="px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap border transition ${rwExam===e?'bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 border-amber-300 shadow':'bg-slate-900 text-slate-300 border-white/10'}">🚂 ${e}</button>`).join('')}
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <span class="px-2.5 py-1 rounded-lg bg-orange-500/20 border border-orange-400/40 text-amber-300 text-[10px] font-black uppercase tracking-wider shrink-0">⚡ EXAM</span>
+          ${exams.map(e => `<button type="button" onclick="window.setRwExam('${e}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap border transition ${rwExam===e?'border-amber-300 bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 shadow':'border-slate-700 bg-slate-900/90 text-slate-300 hover:border-orange-400/50'}">${e}</button>`).join('')}
         </div>
 
-        <!-- HERO BANNER + READINESS STATS -->
-        <div class="rounded-3xl p-5 bg-gradient-to-br from-[#2B1203] via-slate-900 to-[#0B1F3A] border-2 border-orange-400/60 shadow-2xl space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="px-2.5 py-0.5 rounded-full bg-orange-400 text-slate-950 text-[10px] font-black uppercase">🚂 ${esc(rwExam)} 2026 TARGET</span>
-              <h2 class="text-lg sm:text-2xl font-black text-white mt-1">Railway RRB Selection Hub</h2>
-              <p class="text-xs text-orange-100/90">Subject-Wise Notes • Subject-Wise PYQs • CBT Mocks (+1 / −1/3) • Live Percentile</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button type="button" onclick="window.openV157Mistakes && window.openV157Mistakes('All')" class="p-3.5 rounded-2xl bg-gradient-to-br from-rose-950/90 via-slate-900 to-rose-900/60 border border-rose-400/50 text-left shadow-lg active:scale-95 transition">
+            <div class="flex items-center justify-between gap-1"><span class="text-xl">📕</span><span class="px-2 py-0.5 rounded-full bg-rose-500/30 border border-rose-400/60 text-rose-200 text-[10px] font-black">${mkCnt} Qs</span></div>
+            <div class="mt-2 text-xs sm:text-sm font-black text-white">Mistake Book</div>
+            <div class="text-[10px] text-rose-200/90 font-semibold mt-0.5">Galat Sawal Revise</div>
+          </button>
+          <button type="button" onclick="window.openV157Analytics && window.openV157Analytics()" class="p-3.5 rounded-2xl bg-gradient-to-br from-cyan-950/90 via-slate-900 to-indigo-900/60 border border-cyan-400/50 text-left shadow-lg active:scale-95 transition">
+            <div class="flex items-center justify-between gap-1"><span class="text-xl">📊</span><span class="px-2 py-0.5 rounded-full bg-cyan-500/30 border border-cyan-400/60 text-cyan-200 text-[10px] font-black">${acc}% Acc</span></div>
+            <div class="mt-2 text-xs sm:text-sm font-black text-white">Analytics</div>
+            <div class="text-[10px] text-cyan-200/90 font-semibold mt-0.5">Weak Chapters &amp; %</div>
+          </button>
+          <button type="button" onclick="window.openV157CurrentAffairs && window.openV157CurrentAffairs('daily')" class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-950/90 via-slate-900 to-amber-900/50 border border-emerald-400/50 text-left shadow-lg active:scale-95 transition">
+            <div class="flex items-center justify-between gap-1"><span class="text-xl">📰</span><span class="px-2 py-0.5 rounded-full bg-emerald-500/30 border border-emerald-400/60 text-emerald-200 text-[10px] font-black">6 AM Live</span></div>
+            <div class="mt-2 text-xs sm:text-sm font-black text-white">Current Affairs</div>
+            <div class="text-[10px] text-emerald-200/90 font-semibold mt-0.5">Hindi Daily + Quiz</div>
+          </button>
+          <button type="button" onclick="window.switchRwTab('test')" class="p-3.5 rounded-2xl bg-gradient-to-br from-violet-950/90 via-slate-900 to-fuchsia-900/55 border border-violet-400/50 text-left shadow-lg active:scale-95 transition">
+            <div class="flex items-center justify-between gap-1"><span class="text-xl">🚂</span><span class="px-2 py-0.5 rounded-full bg-violet-500/30 border border-violet-400/60 text-violet-200 text-[10px] font-black">${admRw.length + 4} Tests</span></div>
+            <div class="mt-2 text-xs sm:text-sm font-black text-white">RRB CBT Tests</div>
+            <div class="text-[10px] text-violet-200/90 font-semibold mt-0.5">Live Speed Mocks</div>
+          </button>
+        </div>
+
+        <div class="rounded-3xl p-5 bg-gradient-to-br from-[#2B1203] via-slate-900 to-[#0B1F3A] border-2 border-orange-400/55 shadow-2xl space-y-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-xl shrink-0">🚂</div>
+            <div class="min-w-0">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-orange-400/20 border border-orange-400/50 text-amber-300 text-[10px] font-black uppercase">⚡ RAILWAY TESTBOOK-STYLE PREP HUB</span>
+              <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">Namaste, Aman 👋</h2>
+              <p class="text-xs text-slate-200 font-semibold">Target: ${esc(rwExam)} • ${solvedCnt} Railway PYQs Practiced</p>
             </div>
-            <button type="button" onclick="window.startRwMockTest('full')" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs sm:text-sm font-black shadow-xl active:scale-95 transition">▶ Start ${esc(rwExam)} Mock</button>
           </div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="p-2.5 rounded-2xl bg-slate-950/80 border border-orange-400/30"><div class="text-base font-black text-amber-300">${solvedCnt}/${RW_PYQS.length}</div><div class="text-[10px] text-slate-300 font-bold">PYQs Practiced</div></div>
-            <div class="p-2.5 rounded-2xl bg-slate-950/80 border border-emerald-400/30"><div class="text-base font-black text-emerald-300">${acc}%</div><div class="text-[10px] text-slate-300 font-bold">RRB Accuracy</div></div>
-            <div class="p-2.5 rounded-2xl bg-slate-950/80 border border-cyan-400/30"><div class="text-base font-black text-cyan-300">+1 / −⅓</div><div class="text-[10px] text-slate-300 font-bold">Exam Pattern</div></div>
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-950/80 border border-white/10">
+              <div class="w-10 h-10 rounded-full border-4 border-orange-400/80 flex items-center justify-center text-xs font-black text-amber-300">${goalPct}%</div>
+              <div>
+                <div class="text-sm font-black text-white">${goalPct}%</div>
+                <div class="text-[10px] text-slate-300 font-bold">Daily Goal</div>
+              </div>
+            </div>
+            <button type="button" onclick="window.switchRwTab('subject')" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs sm:text-sm font-black shadow-xl active:scale-95 transition">📚 Study Subjects →</button>
           </div>
         </div>
 
-        <!-- 60-SECOND INTERACTIVE FLIP FLASHCARD (ADVANCE REVISION!) -->
+        <div class="rounded-3xl p-5 bg-gradient-to-br from-rose-950 via-indigo-950 to-slate-900 border-2 border-rose-400/55 shadow-2xl space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/60 text-amber-200 text-[10px] font-black">● LIVE RRB CBT PATTERN</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 text-[10px] font-black">Science • Maths • Reas • GK</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-black text-white leading-snug">🇮🇳 All-India Daily Live Railway Test (${esc(rwExam)} CBT Pattern)</h3>
+          <p class="text-xs text-slate-200">General Science + Railway GK + Maths + Reasoning • Real RRB Marking (+1.00 / −0.33) • Instant Percentile &amp; Cut-Off Analysis</p>
+          <button type="button" onclick="window.startRwMockTest('full')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 hover:brightness-110 text-slate-950 text-xs sm:text-sm font-black shadow-xl active:scale-95 transition">▶ Start Live ${esc(rwExam)} CBT Test</button>
+        </div>
+
+        ${admRw.length ? `
+        <div class="rounded-3xl p-4 bg-slate-900 border-2 border-emerald-400/60 space-y-2.5">
+          <div class="text-xs font-black text-emerald-300">🔥 Live Railway CBT Tests (${admRw.length})</div>
+          ${admRw.map(t => `<div class="p-3 rounded-2xl bg-slate-950 border border-white/15 flex items-center justify-between gap-2"><div><div class="text-xs font-black text-white">${esc(t.title)}</div><div class="text-[10px] text-slate-400">${t.questions.length} Qs • ⏱ ${t.mins}m</div></div><button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-black">▶ Start</button></div>`).join('')}
+        </div>` : ''}
+
         <div class="rounded-3xl p-4 bg-gradient-to-r from-indigo-950/90 via-slate-900 to-amber-950/70 border border-amber-400/45 space-y-2.5 shadow-xl">
           <div class="flex items-center justify-between text-[11px] font-black">
             <span class="text-amber-300">⚡ 1-Tap Rapid Flashcard (${rwFlashIdx + 1}/${RW_FLASHCARDS.length})</span>
@@ -25268,20 +25356,7 @@ INPUT JSON:
             <div class="text-[10px] font-black uppercase ${rwFlashFlipped ? 'text-emerald-300' : 'text-cyan-300'}">${rwFlashFlipped ? '✅ ANSWER (Tap to Flip Back)' : '❓ QUESTION (Tap to Reveal Answer)'}</div>
             <div class="text-sm sm:text-base font-black text-white mt-1 leading-snug">${esc(rwFlashFlipped ? fc[1] : fc[0])}</div>
           </button>
-        </div>
-
-        <!-- QUICK SMART TOOLS -->
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="window.openV157Mistakes && window.openV157Mistakes('All')" class="p-3 rounded-2xl bg-rose-950/70 border border-rose-400/45 text-left"><div class="text-lg">📕</div><div class="text-xs font-black text-white mt-1">Mistake Book</div><div class="text-[10px] text-rose-200">Wrong Qs</div></button>
-          <button type="button" onclick="window.openV157Analytics && window.openV157Analytics()" class="p-3 rounded-2xl bg-cyan-950/70 border border-cyan-400/45 text-left"><div class="text-lg">📊</div><div class="text-xs font-black text-white mt-1">Analytics</div><div class="text-[10px] text-cyan-200">Weak Topics</div></button>
-          <button type="button" onclick="window.openV157CurrentAffairs && window.openV157CurrentAffairs('daily')" class="p-3 rounded-2xl bg-emerald-950/70 border border-emerald-400/45 text-left"><div class="text-lg">📰</div><div class="text-xs font-black text-white mt-1">Hindi CA</div><div class="text-[10px] text-emerald-200">6 AM Live</div></button>
-        </div>
-
-        ${admRw.length ? `
-        <div class="rounded-3xl p-4 bg-slate-900 border-2 border-emerald-400/60 space-y-2.5">
-          <div class="text-xs font-black text-emerald-300">🔥 Live Railway CBT Tests (${admRw.length})</div>
-          ${admRw.map(t => `<div class="p-3 rounded-2xl bg-slate-950 border border-white/15 flex items-center justify-between gap-2"><div><div class="text-xs font-black text-white">${esc(t.title)}</div><div class="text-[10px] text-slate-400">${t.questions.length} Qs • ⏱ ${t.mins}m</div></div><button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-black">▶ Start</button></div>`).join('')}
-        </div>` : ''}`;
+        </div>`;
 
     } else if (rwTab === 'subject') {
       // SUBJECT-WISE HUB GRID -> DRILL DOWN!
