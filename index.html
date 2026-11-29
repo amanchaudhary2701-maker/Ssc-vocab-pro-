@@ -1176,7 +1176,7 @@
               <span id="v163-badge-pdftests" class="px-2 py-0.5 rounded-full bg-violet-500/30 border border-violet-400/60 text-violet-200 text-[10px] font-black">0 Tests</span>
             </div>
             <div class="mt-1.5 text-xs sm:text-sm font-black text-white leading-tight">Topic PDF Tests</div>
-            <div class="text-[10px] text-violet-200/90 font-semibold mt-0.5 truncate">Admin Uploaded Sets</div>
+            <div class="text-[10px] text-violet-200/90 font-semibold mt-0.5 truncate">Live Topic Tests</div>
           </button>
         </div>
 <!-- V157_HOME_STRIP_END -->
@@ -11810,6 +11810,12 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
       </div>
 
       <div id="admin-gen-step" class="hidden space-y-4">
+        <!-- V180_ADMIN_MODE_SWITCH_START -->
+        <div class="p-1 rounded-2xl bg-slate-950 border border-amber-400/40 grid grid-cols-2 gap-1">
+          <button type="button" id="v180-adm-mode-ssc" onclick="window.setV180AdminMode('ssc')" class="py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 text-xs font-black shadow transition">🎓 SSC Admin Mode</button>
+          <button type="button" id="v180-adm-mode-rw" onclick="window.setV180AdminMode('railway')" class="py-2 px-3 rounded-xl bg-transparent text-amber-300 text-xs font-black transition">🚂 Railway Admin Mode</button>
+        </div>
+        <!-- V180_ADMIN_MODE_SWITCH_END -->
         <div class="grid grid-cols-4 sm:grid-cols-8 gap-1 p-1 rounded-xl bg-slate-950/90 border border-slate-700/80">
           <button type="button" data-admtab="keys" class="adm-tab-btn py-2 px-1 rounded-lg text-[10px] font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/50 transition">🔑 Keys</button>
           <button type="button" data-admtab="pro" class="adm-tab-btn py-2 px-1 rounded-lg text-[10px] font-extrabold text-slate-400 hover:text-white transition">💳 Pro</button>
@@ -23743,7 +23749,7 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
           </div>
           <button type="button" onclick="window.v158ForceRefreshDailyCa()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-400/60 text-emerald-200 text-xs font-black shrink-0">🔄 अपडेट</button>
         </div>
-        ${admToday.length ? `<div class="space-y-2"><div class="text-xs font-black text-amber-300">⭐ एडमिन विशेष दैनिक प्रश्न (Admin Verified)</div>${admToday.map(o => `<div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/50"><div class="text-[10px] font-black text-amber-300">${esc(o.cat)} • ${esc(o.date || ed.label)}</div><div class="text-xs sm:text-sm font-bold text-white mt-1 leading-relaxed">${esc(o.text)}</div></div>`).join('')}</div>` : ''}
+        ${admToday.length ? `<div class="space-y-2"><div class="text-xs font-black text-amber-300">⭐ आज के विशेष परीक्षा प्रश्न (Verified)</div>${admToday.map(o => `<div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/50"><div class="text-[10px] font-black text-amber-300">${esc(o.cat)} • ${esc(o.date || ed.label)}</div><div class="text-xs sm:text-sm font-bold text-white mt-1 leading-relaxed">${esc(o.text)}</div></div>`).join('')}</div>` : ''}
         ${dailyCaLoading ? '<div class="p-8 text-center text-sm font-bold text-cyan-200">⏳ कल के महत्वपूर्ण UPSC &amp; SSC हिंदी करेंट अफेयर्स लोड हो रहे हैं...</div>' : `
         <div class="space-y-2.5">
           ${items.map((it, i) => `
@@ -24470,7 +24476,7 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
     } else {
       document.getElementById('v167-cbt-botbar')?.classList.add('hidden');
       const body = document.getElementById('v163-stu-body');
-      if (body) body.innerHTML = `<div class="p-8 rounded-3xl bg-slate-900 border border-white/10 text-center space-y-2"><div class="text-4xl">⚡</div><h3 class="text-base font-black text-white">Abhi koi Live Test nahi hai</h3><p class="text-xs text-slate-300">Admin Panel → 📁 PDF→Test se PDF upload karein, seedha Home Screen par Eduquity Test live ho jayega!</p></div>`;
+      if (body) body.innerHTML = `<div class="p-8 rounded-3xl bg-slate-900 border border-white/10 text-center space-y-2"><div class="text-4xl">⚡</div><h3 class="text-base font-black text-white">Abhi koi Live Test nahi hai</h3><p class="text-xs text-slate-300">Naye Live Eduquity Tests jald hi yahan dikhenge!</p></div>`;
     }
   };
 
@@ -24950,7 +24956,7 @@ INPUT JSON:
           <div class="text-[10px] text-orange-200/85 font-bold truncate">NTPC • Group-D • ALP • RPF • JE</div>
         </div>
       </div>
-      <button type="button" onclick="document.getElementById('open-admin-btn')?.click()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-black shrink-0">🛡️ Admin</button>
+      <span class="px-2.5 py-1 rounded-xl bg-amber-400/15 border border-amber-400/45 text-amber-300 text-[10px] font-black shrink-0">⚡ RRB PRO</span>
     </div>
     <!-- SELECTIONWAY-STYLE 50/50 DUAL MODE SWITCHER PILL -->
     <div class="max-w-5xl mx-auto w-full p-1 rounded-full bg-slate-950/90 border-2 border-orange-400/55 grid grid-cols-2 gap-1">
@@ -25273,7 +25279,7 @@ INPUT JSON:
 
         ${admRw.length ? `
         <div class="rounded-3xl p-4 bg-slate-900 border-2 border-emerald-400/60 space-y-2.5">
-          <div class="text-xs font-black text-emerald-300">🔥 Admin Uploaded Live Railway Tests (${admRw.length})</div>
+          <div class="text-xs font-black text-emerald-300">🔥 Live Railway CBT Tests (${admRw.length})</div>
           ${admRw.map(t => `<div class="p-3 rounded-2xl bg-slate-950 border border-white/15 flex items-center justify-between gap-2"><div><div class="text-xs font-black text-white">${esc(t.title)}</div><div class="text-[10px] text-slate-400">${t.questions.length} Qs • ⏱ ${t.mins}m</div></div><button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-black">▶ Start</button></div>`).join('')}
         </div>` : ''}`;
 
@@ -25415,7 +25421,7 @@ INPUT JSON:
           <div class="p-4 rounded-2xl bg-slate-900 border border-emerald-400/45 space-y-2.5"><div class="text-sm font-black text-white">🌍 Indian Railways &amp; Static GK Test</div><p class="text-xs text-slate-300">12 Railway Zones, Gauges, Budget &amp; Static GK PYQs • 10 Min</p><button type="button" onclick="window.startRwMockTest('gk')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 text-xs font-black shadow">▶ Start Railway GK Test</button></div>
           <div class="p-4 rounded-2xl bg-slate-900 border border-violet-400/45 space-y-2.5"><div class="text-sm font-black text-white">➗ RRB Maths &amp; Reasoning Speed Test</div><p class="text-xs text-slate-300">16 Train, CI/SI, Time-Work, Series &amp; Syllogism PYQs • 15 Min</p><button type="button" onclick="window.startRwMockTest('math_reas')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-400 to-fuchsia-400 text-slate-950 text-xs font-black shadow">▶ Start Maths + Reas Test</button></div>
         </div>
-        ${admRw.length ? `<div class="space-y-2"><div class="text-xs font-black text-emerald-300">📁 Admin Uploaded Railway PDF Tests</div>${admRw.map(t => `<div class="p-3 rounded-2xl bg-slate-900 border border-emerald-400/40 flex items-center justify-between gap-2"><div><div class="text-xs font-black text-white">${esc(t.title)}</div><div class="text-[10px] text-slate-400">${t.questions.length} Qs • ⏱ ${t.mins}m</div></div><button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-black">▶ Start</button></div>`).join('')}</div>` : ''}`;
+        ${admRw.length ? `<div class="space-y-2"><div class="text-xs font-black text-emerald-300">📁 Live Railway CBT Tests</div>${admRw.map(t => `<div class="p-3 rounded-2xl bg-slate-900 border border-emerald-400/40 flex items-center justify-between gap-2"><div><div class="text-xs font-black text-white">${esc(t.title)}</div><div class="text-[10px] text-slate-400">${t.questions.length} Qs • ⏱ ${t.mins}m</div></div><button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-black">▶ Start</button></div>`).join('')}</div>` : ''}`;
 
     } else {
       const rPdfs = getRailwayPdfs();
@@ -25434,7 +25440,7 @@ INPUT JSON:
               <div class="text-[10px] text-slate-300 mt-0.5">${esc(p.subject || 'Railway')} • ${esc(p.category || 'Notes')} • ${esc(p.dateStr || '')}</div>
             </div>
             <button type="button" onclick="document.getElementById('mob-nav-pdf-btn')?.click()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 text-xs font-black shrink-0">👁️ Open</button>
-          </div>`).join('')}</div>` : '<div class="p-8 rounded-3xl bg-slate-900 border border-white/10 text-center space-y-2"><div class="text-4xl">📂</div><div class="text-sm font-black text-white">Railway PDF Folder Ready!</div><div class="text-xs text-slate-300">Admin Panel se Science / GS / Railway PDFs upload karein, woh sab yahan automatically dikh jayenge.</div></div>'}`;
+          </div>`).join('')}</div>` : '<div class="p-8 rounded-3xl bg-slate-900 border border-white/10 text-center space-y-2"><div class="text-4xl">📂</div><div class="text-sm font-black text-white">Railway PDF Folder Ready!</div><div class="text-xs text-slate-300">Railway Science, GK aur Solved Test PDFs yahan milenge.</div></div>'}`;
     }
   }
 
