@@ -757,26 +757,30 @@
   body.railway-mode .rw-hide-in-railway,
   body.railway-mode #view-subject > *:not(#v184-rw-subject-view),
   body.railway-mode #view-pyq > *:not(#v184-rw-pyq-view),
-  body.railway-mode #view-test > *:not(#v184-rw-test-view) {
+  body.railway-mode #view-test > *:not(#v184-rw-test-view),
+  body.railway-mode #view-rev > *:not(#v187-rw-rev-view) {
     display: none !important;
   }
   body.railway-mode #v183-rw-home-live-banner { display: none !important; }
   body.railway-mode #v184-rw-home-admin-tests,
   body.railway-mode #v184-rw-subject-view,
   body.railway-mode #v184-rw-pyq-view,
-  body.railway-mode #v184-rw-test-view {
+  body.railway-mode #v184-rw-test-view,
+  body.railway-mode #v187-rw-rev-view {
     display: block !important;
   }
   body:not(.railway-mode) #v183-rw-home-live-banner,
   body:not(.railway-mode) #v184-rw-home-admin-tests,
   body:not(.railway-mode) #v184-rw-subject-view,
   body:not(.railway-mode) #v184-rw-pyq-view,
-  body:not(.railway-mode) #v184-rw-test-view {
+  body:not(.railway-mode) #v184-rw-test-view,
+  body:not(.railway-mode) #v187-rw-rev-view {
     display: none !important;
   }
 </style>
 <!-- V183_RAILWAY_UNIFIED_CSS_END -->
 
+<link id="v188-live-patch-css" rel="stylesheet" href="./app_live_patch.css?v=188" />
 </head>
 <body class="text-slate-100 antialiased selection:bg-cyan-400/30 selection:text-cyan-100">
   <!-- ==================== STAGE 1: 3D ANIMATED SPLASH SCREEN ==================== -->
@@ -1067,7 +1071,7 @@
             <h1 id="app-brand-title" class="text-sm sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-cyan-300 via-indigo-200 to-emerald-300 bg-clip-text text-transparent whitespace-nowrap">
               SSC Vocab 3D Pro
             </h1>
-            <p id="app-brand-subtitle" class="text-[10px] text-slate-400 leading-none hidden xl:block whitespace-nowrap">CGL • CHSL • MTS • 6-Yr PYQ</p>
+            <p id="app-brand-subtitle" id="v187-brand-sub" class="text-[10px] text-slate-400 leading-none hidden xl:block whitespace-nowrap">CGL • CHSL • MTS • 6-Yr PYQ</p>
           </div>
         
         </div>
@@ -1216,6 +1220,7 @@
           </button>
         </div>
 <!-- V157_HOME_STRIP_END -->
+        <div id="v187-home-notice-host" class="hidden"></div>
         <div id="v167-home-live-tests-host" class="hidden space-y-2.5"></div>
 
         <!-- TESTBOOK-STYLE PASS PRO & DAILY GOAL HERO CARD -->
@@ -1447,7 +1452,7 @@
               <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-lg shrink-0">🏛️</div>
               <div class="min-w-0">
                 <p class="text-xs sm:text-sm font-black text-white truncate">6-Yr PYQ Bank</p>
-                <p class="text-[10px] text-slate-400 font-semibold">467 CGL 2026 Real Qs</p>
+                <p id="v187-tile-pyq-sub" class="text-[10px] text-slate-400 font-semibold">467 CGL 2026 Real Qs</p>
               </div>
             </button>
 
@@ -1463,7 +1468,7 @@
               <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center text-lg shrink-0">📝</div>
               <div class="min-w-0">
                 <p class="text-xs sm:text-sm font-black text-white truncate">CBT Mock Test</p>
-                <p class="text-[10px] text-slate-400 font-semibold">+2 / -0.50 &amp; 60s Blitz</p>
+                <p id="v187-tile-test-sub" class="text-[10px] text-slate-400 font-semibold">+2 / -0.50 &amp; 60s Blitz</p>
               </div>
             </button>
 
@@ -3020,6 +3025,7 @@
 
       <!-- ==================== VIEW 5: SYN/ANT CLUSTERS & QUICK REVISION ==================== -->
       <section id="view-rev" class="view-section hidden space-y-5">
+        <div id="v187-rw-rev-view" class="hidden space-y-4"></div>
         <!-- Hero Header & Sub-Mode Toggle -->
         <div class="glass-card rounded-2xl p-4 sm:p-5 border border-cyan-400/25 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -3698,6 +3704,7 @@
     window._lastCloudSyncAt = 0;
     window._lastCloudErr = '';
 
+    window.getFbRestHeaders = getFbRestHeaders;
     async function getFbRestHeaders(withJson = true) {
       const h = withJson ? { 'Content-Type': 'application/json' } : {};
       try {
@@ -9728,8 +9735,42 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
             const commitR = await fetch(`${baseApi}/git/commits/${headSha}`, { headers: ghHdrs });
             const commitJ = await commitR.json();
 
-            // ⚡ V162 XHR UTF-8 TURBO UPLOADER (33% smaller upload than base64 + Live % Progress!)
-            const uploadBlobXhr = (path, contentStr, enc, labelIdx) => new Promise((resolve, reject) => {
+            // ⚡ V188 SUPER-FAST PARALLEL + SHA-1 SMART-SKIP + AUTO-RETRY TURBO UPLOADER!
+            const computeGitBlobSha = async (u8) => {
+              try {
+                if (!crypto || !crypto.subtle) return '';
+                const hdr = new TextEncoder().encode(`blob ${u8.length}\0`);
+                const combined = new Uint8Array(hdr.length + u8.length);
+                combined.set(hdr, 0); combined.set(u8, hdr.length);
+                const hashBuf = await crypto.subtle.digest('SHA-1', combined);
+                return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+              } catch(e) { return ''; }
+            };
+
+            // Fetch existing GitHub tree SHAs in 1 tiny call so unchanged files are SKIPPED (0 bytes uploaded!)
+            const existingShaMap = {};
+            try {
+              const treeR = await fetch(`${baseApi}/git/trees/${commitJ.tree.sha}?recursive=1`, { headers: ghHdrs });
+              if (treeR.ok) {
+                const tj = await treeR.json();
+                (tj.tree || []).forEach(n => { if (n.path && n.sha) existingShaMap[n.path] = n.sha; });
+              }
+            } catch(e) {}
+
+            const progMap = {};
+            const startMs = Date.now();
+            const updateTotalProg = (extraMsg) => {
+              let loaded = 0, total = 0;
+              Object.values(progMap).forEach(p => { loaded += p.l; total += p.t; });
+              const pct = total ? Math.min(99, Math.round((loaded / total) * 100)) : 50;
+              const sec = Math.max(0.2, (Date.now() - startMs) / 1000);
+              const kbps = Math.round((loaded / 1024) / sec);
+              const mbDone = (loaded / 1048576).toFixed(2);
+              const mbTot  = (total / 1048576).toFixed(2);
+              showSt(`⚡ Turbo Upload: <b>${pct}%</b> (${mbDone}/${mbTot} MB • <b>${kbps} KB/s</b>) ${extraMsg || ''}`, true);
+            };
+
+            const uploadBlobOnce = (path, contentStr, enc) => new Promise((resolve, reject) => {
               const xhr = new XMLHttpRequest();
               xhr.open('POST', `${baseApi}/git/blobs`, true);
               xhr.setRequestHeader('Authorization', `Bearer ${tok}`);
@@ -9738,33 +9779,53 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
               xhr.timeout = 180000;
               xhr.upload.onprogress = (ev) => {
                 if (ev.lengthComputable) {
-                  const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
-                  const mbDone = (ev.loaded / 1048576).toFixed(1);
-                  const mbTot = (ev.total / 1048576).toFixed(1);
-                  showSt(`⚡ Uploading (${labelIdx}/${entries.length}) <b>${path}</b>: <b>${pct}%</b> (${mbDone}/${mbTot} MB)...`, true);
+                  progMap[path] = { l: ev.loaded, t: ev.total };
+                  updateTotalProg(`• ${path}`);
                 }
               };
               xhr.onload = () => {
                 if (xhr.status >= 200 && xhr.status < 300) {
                   try { resolve(JSON.parse(xhr.responseText)); } catch(e) { reject(new Error('Invalid GitHub JSON')); }
                 } else {
-                  reject(new Error(`Upload failed for ${path} (${xhr.status}) ${(xhr.responseText || '').slice(0, 80)}`));
+                  reject(new Error(`HTTP ${xhr.status}: ${(xhr.responseText || '').slice(0, 80)}`));
                 }
               };
-              xhr.onerror = () => reject(new Error(`Network error uploading ${path} — Internet check karein.`));
-              xhr.ontimeout = () => reject(new Error(`Upload timeout for ${path} — Slow network, dubara try karein.`));
+              xhr.onerror = () => reject(new Error(`Network blip on ${path}`));
+              xhr.ontimeout = () => reject(new Error(`Timeout on ${path}`));
               xhr.send(JSON.stringify({ content: contentStr, encoding: enc }));
             });
 
-            const treeItems = [];
-            for (let i = 0; i < entries.length; i++) {
-              const item = entries[i];
+            const uploadBlobWithRetry = async (path, contentStr, enc) => {
+              let lastErr = null;
+              for (let attempt = 1; attempt <= 3; attempt++) {
+                try {
+                  return await uploadBlobOnce(path, contentStr, enc);
+                } catch(e) {
+                  lastErr = e;
+                  if (attempt < 3) {
+                    showSt(`🔄 Retry ${attempt}/3 for <b>${path}</b>...`, true);
+                    await new Promise(r => setTimeout(r, 800 * attempt));
+                  }
+                }
+              }
+              throw lastErr || new Error(`Upload failed for ${path}`);
+            };
+
+            // Prepare & upload ALL changed files in PARALLEL!
+            let skippedCnt = 0;
+            const treeItems = await Promise.all(entries.map(async (item) => {
               const isText = /\.(html|js|json|txt|xml|css|yml|yaml)$/i.test(item.name);
-              const payload = isText ? await item.entry.async('string') : await item.entry.async('base64');
-              const blobJ = await uploadBlobXhr(item.name, payload, isText ? 'utf-8' : 'base64', i + 1);
-              treeItems.push({ path: item.name, mode: '100644', type: 'blob', sha: blobJ.sha });
-            }
-            showSt(`⚡ All files uploaded! Committing to GitHub...`, true);
+              const u8 = await item.entry.async('uint8array');
+              const localSha = await computeGitBlobSha(u8);
+              if (localSha && existingShaMap[item.name] === localSha) {
+                skippedCnt++;
+                return { path: item.name, mode: '100644', type: 'blob', sha: localSha };
+              }
+              const payload = isText ? new TextDecoder('utf-8').decode(u8) : await item.entry.async('base64');
+              const blobJ = await uploadBlobWithRetry(item.name, payload, isText ? 'utf-8' : 'base64');
+              return { path: item.name, mode: '100644', type: 'blob', sha: blobJ.sha };
+            }));
+            showSt(`⚡ Uploaded cleanly (${entries.length - skippedCnt} pushed, ${skippedCnt} unchanged skipped)! Committing...`, true);
 
             // Re-fetch latest HEAD right before committing so background bot commits NEVER cause a 422 conflict!
             const freshRefR = await fetch(`${baseApi}/git/ref/heads/${branch}?t=${Date.now()}`, { headers: ghHdrs });
@@ -11912,6 +11973,7 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
           <button type="button" data-admtab="testmaker" class="adm-tab-btn py-2 px-1 rounded-lg text-[10px] font-extrabold text-slate-400 hover:text-white transition">📸 Test</button>
           <button type="button" data-admtab="ca" class="adm-tab-btn py-2 px-1 rounded-lg text-[10px] font-extrabold text-slate-400 hover:text-white transition">📰 CA</button>
           <button type="button" data-admtab="pdftest" class="adm-tab-btn py-2 px-1 rounded-lg text-[10px] font-extrabold text-slate-400 hover:text-white transition">📁 PDF→Test</button>
+          <button type="button" data-admtab="studio" class="adm-tab-btn py-2 px-1 rounded-lg text-[10px] font-extrabold text-slate-400 hover:text-white transition">🎛️ All Features</button>
           <button type="button" data-admtab="deploy" class="adm-tab-btn py-2 px-1 rounded-lg text-[10px] font-extrabold text-slate-400 hover:text-white transition">🚀 ZIP</button>
         </div>
 
@@ -12314,12 +12376,93 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <h5 class="text-xs font-black text-amber-300">📂 Published Topic-Wise PDF Tests (Admin Folder)</h5>
-              <button type="button" onclick="window.openV163StudentPdfTests()" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[10px] font-black">👁️ Open Student View</button>
+              <div class="flex items-center gap-1.5"><button type="button" onclick="window.v187ForceSyncAllToStudents()" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/60 text-emerald-200 text-[10px] font-black">☁️ Sync to Students</button><button type="button" onclick="window.openV163StudentPdfTests()" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[10px] font-black">👁️ Open Student View</button></div>
             </div>
             <div id="v163-adm-folder-list" class="space-y-2"></div>
           </div>
         </div>
 <!-- V163_ADMIN_PDFTEST_PANEL_END -->
+        <!-- V187_ADMIN_ALL_FEATURES_STUDIO_START -->
+        <div id="admin-panel-studio" class="adm-panel hidden space-y-4">
+          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-indigo-950/90 via-slate-900 to-cyan-950/80 border border-cyan-400/45 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 id="v187-studio-title" class="text-xs sm:text-sm font-black text-white">🎛️ All-Features Live Manager (SSC / Railway)</h4>
+                <p class="text-[10px] text-slate-300">Upar se SSC ya Railway Admin Mode chunein — yahan se update kiya har feature seedha sabhi student phones &amp; laptops par live hoga!</p>
+              </div>
+              <button type="button" onclick="window.v187ForceSyncAllToStudents()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 text-[10px] font-black shadow active:scale-95">☁️ Sync All Live</button>
+            </div>
+            <div id="v187-studio-sync-status" class="hidden text-[11px] font-bold px-3 py-2 rounded-xl bg-slate-950/80 border border-cyan-400/40 text-cyan-200"></div>
+          </div>
+
+          <!-- 1. Home Live Notice / Announcement -->
+          <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-amber-400/35 space-y-2">
+            <div class="text-xs font-black text-amber-300">📢 1. Home Screen Live Notice / Banner</div>
+            <input id="v187-st-notice-title" type="text" placeholder="Notice Title (e.g., RRB NTPC New Live Test Live!)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            <textarea id="v187-st-notice-msg" rows="2" placeholder="Notice Message (khali chhod kar save karenge to banner hat jayega)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white"></textarea>
+            <button type="button" onclick="window.v187SaveNotice()" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 text-xs font-black">💾 Save &amp; Push Live Notice</button>
+          </div>
+
+          <!-- 2. Quick Revision Flashcard Manager -->
+          <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-violet-400/35 space-y-2">
+            <div class="text-xs font-black text-violet-300">⚡ 2. Quick Revision Flashcard Add Karein</div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="v187-st-rev-sub" class="px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white font-bold">
+                <option value="General Science">🔬 General Science</option>
+                <option value="Railway GK & Static">🌍 GK &amp; Static</option>
+                <option value="Maths">➗ Maths Formulas</option>
+                <option value="Reasoning">🧠 Reasoning Tricks</option>
+              </select>
+              <input id="v187-st-rev-tag" type="text" placeholder="Topic (e.g., SI Units / Articles)" class="px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            </div>
+            <input id="v187-st-rev-q" type="text" placeholder="Front Card (Question / Concept / Formula Name)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            <textarea id="v187-st-rev-a" rows="2" placeholder="Back Card (Answer / Short Trick / Explanation)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white"></textarea>
+            <button type="button" onclick="window.v187AddRevCard()" class="w-full py-2 rounded-xl bg-gradient-to-r from-violet-400 to-fuchsia-400 text-slate-950 text-xs font-black">⚡ Add Quick Revision Card Live</button>
+            <div id="v187-st-rev-list" class="max-h-40 overflow-y-auto space-y-1.5 pt-1"></div>
+          </div>
+
+          <!-- 3. Subject Theory / Chapter Notes Manager -->
+          <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-cyan-400/35 space-y-2">
+            <div class="text-xs font-black text-cyan-300">📚 3. Subject Theory / Formula Note Add Karein</div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="v187-st-note-sub" class="px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white font-bold">
+                <option value="gs">🌍 General Studies (GS)</option>
+                <option value="science">🔬 General Science</option>
+                <option value="maths">➗ Maths</option>
+                <option value="reasoning">🧠 Reasoning</option>
+              </select>
+              <input id="v187-st-note-chap" type="text" placeholder="Chapter Title" class="px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            </div>
+            <textarea id="v187-st-note-body" rows="3" placeholder="Short Notes / Key Points / Formulas (line by line)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white"></textarea>
+            <button type="button" onclick="window.v187AddSubjectNote()" class="w-full py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 text-xs font-black">📚 Publish Subject Note Live</button>
+            <div id="v187-st-note-list" class="max-h-40 overflow-y-auto space-y-1.5 pt-1"></div>
+          </div>
+
+          <!-- 4. Quick Single PYQ MCQ Adder -->
+          <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-emerald-400/35 space-y-2">
+            <div class="text-xs font-black text-emerald-300">🏛️ 4. Instant PYQ MCQ Add Karein</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="v187-st-pyq-exam" type="text" placeholder="Exam (e.g., RRB NTPC 2024 / SSC CGL)" class="px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+              <input id="v187-st-pyq-sub" type="text" placeholder="Subject (e.g., Science / Static GK)" class="px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            </div>
+            <input id="v187-st-pyq-q" type="text" placeholder="Question text..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            <div class="grid grid-cols-2 gap-1.5">
+              <input id="v187-st-pyq-o0" type="text" placeholder="Option A" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-xs text-white" />
+              <input id="v187-st-pyq-o1" type="text" placeholder="Option B" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-xs text-white" />
+              <input id="v187-st-pyq-o2" type="text" placeholder="Option C" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-xs text-white" />
+              <input id="v187-st-pyq-o3" type="text" placeholder="Option D" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-xs text-white" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="v187-st-pyq-ans" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-emerald-300 font-black">
+                <option value="0">Ans: A</option><option value="1">Ans: B</option><option value="2">Ans: C</option><option value="3">Ans: D</option>
+              </select>
+              <input id="v187-st-pyq-exp" type="text" placeholder="Short Explanation (optional)" class="col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            </div>
+            <button type="button" onclick="window.v187AddPyqMcq()" class="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 text-xs font-black">🏛️ Publish PYQ MCQ Live</button>
+            <div id="v187-st-pyq-list" class="max-h-40 overflow-y-auto space-y-1.5 pt-1"></div>
+          </div>
+        </div>
+        <!-- V187_ADMIN_ALL_FEATURES_STUDIO_END -->
         <div id="admin-panel-pdfs" class="adm-panel hidden space-y-3.5">
           <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-cyan-400/35 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -24192,6 +24335,27 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
 
   const V186_FS_CFG_BASE = 'https://firestore.googleapis.com/v1/projects/ssc-pro-6ca83/databases/(default)/documents/ssc_config';
   const V186_FS_API_KEY  = 'AIzaSyBs_w5tmFnNc-fygZ-t5wdS_C7KtsVie7k';
+  const V187_GH_TOK_KEY  = 'ssc_admin_gh_token_local_only_v1';
+  const V187_GH_REPO_KEY = 'ssc_admin_gh_repo_local_only_v1';
+  const V187_DEFAULT_REPO = 'amanchaudhary2701-maker/Ssc-vocab-pro-';
+
+  function getV187GhCreds() {
+    let tok = '', repo = V187_DEFAULT_REPO;
+    try {
+      tok  = (document.getElementById('admin-gh-token')?.value || localStorage.getItem(V187_GH_TOK_KEY) || '').trim();
+      repo = (document.getElementById('admin-gh-repo')?.value  || localStorage.getItem(V187_GH_REPO_KEY) || V187_DEFAULT_REPO).trim();
+    } catch(e) {}
+    return { tok, repo: repo || V187_DEFAULT_REPO };
+  }
+
+  function utf8ToB64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+  }
 
   function getGlobalFbDb() {
     try {
@@ -24204,26 +24368,66 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
     return null;
   }
 
+  async function ghPushJsonFile(filename, dataObj) {
+    const { tok, repo } = getV187GhCreds();
+    if (!tok) return false;
+    try {
+      const apiUrl = `https://api.github.com/repos/${repo}/contents/${filename}`;
+      const headers = {
+        'Authorization': `Bearer ${tok}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+      let sha = undefined;
+      const getR = await fetch(apiUrl + '?t=' + Date.now(), { headers });
+      if (getR.ok) { const gj = await getR.json(); sha = gj.sha; }
+      const body = {
+        message: `Live sync ${filename} (${new Date().toISOString().slice(0,16)})`,
+        content: utf8ToB64(JSON.stringify(dataObj))
+      };
+      if (sha) body.sha = sha;
+      const putR = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(body) });
+      return putR.ok;
+    } catch(e) { return false; }
+  }
+
+  async function ghPullJsonFile(filename) {
+    const { repo } = getV187GhCreds();
+    const urls = [
+      `https://raw.githubusercontent.com/${repo}/main/${filename}?t=${Date.now()}`,
+      `./${filename}?t=${Date.now()}`
+    ];
+    for (const u of urls) {
+      try {
+        const r = await fetch(u, { cache: 'no-store' });
+        if (r.ok) {
+          const j = await r.json();
+          if (j) return j;
+        }
+      } catch(e) {}
+    }
+    return null;
+  }
+
   async function fsRestPutJsonDoc(docId, jsonStr) {
-    const url = `${V186_FS_CFG_BASE}/${encodeURIComponent(docId)}?key=${encodeURIComponent(V186_FS_API_KEY)}`;
-    const body = {
-      fields: {
-        payloadJson: { stringValue: String(jsonStr || '') },
-        updatedAt:   { integerValue: String(Date.now()) }
-      }
-    };
-    const r = await fetch(url, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-    return r.ok;
+    try {
+      const url = `${V186_FS_CFG_BASE}/${encodeURIComponent(docId)}?key=${encodeURIComponent(V186_FS_API_KEY)}`;
+      const hdrs = (typeof window.getFbRestHeaders === 'function') ? await window.getFbRestHeaders(true) : { 'Content-Type': 'application/json' };
+      const body = {
+        fields: {
+          payloadJson: { stringValue: String(jsonStr || '') },
+          updatedAt:   { integerValue: String(Date.now()) }
+        }
+      };
+      const r = await fetch(url, { method: 'PATCH', headers: hdrs, body: JSON.stringify(body) });
+      return r.ok;
+    } catch(e) { return false; }
   }
 
   async function fsRestGetJsonDoc(docId) {
     try {
       const url = `${V186_FS_CFG_BASE}/${encodeURIComponent(docId)}?key=${encodeURIComponent(V186_FS_API_KEY)}&t=${Date.now()}`;
-      const r = await fetch(url);
+      const r = await fetch(url, { cache: 'no-store' });
       if (!r.ok) return null;
       const d = await r.json();
       const s = d && d.fields && d.fields.payloadJson && d.fields.payloadJson.stringValue;
@@ -24234,65 +24438,90 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
   async function fsRestDelDoc(docId) {
     try {
       const url = `${V186_FS_CFG_BASE}/${encodeURIComponent(docId)}?key=${encodeURIComponent(V186_FS_API_KEY)}`;
-      await fetch(url, { method: 'DELETE' });
+      const hdrs = (typeof window.getFbRestHeaders === 'function') ? await window.getFbRestHeaders(false) : {};
+      await fetch(url, { method: 'DELETE', headers: hdrs });
     } catch(e) {}
   }
 
+  window.v187CloudSync = {
+    pushJson: async function(filename, docId, dataObj) {
+      const ghOk = await ghPushJsonFile(filename, dataObj);
+      let fsOk = await fsRestPutJsonDoc(docId, JSON.stringify(dataObj));
+      const db = getGlobalFbDb();
+      if (db && !fsOk) {
+        try {
+          await db.collection('ssc_config').doc(docId).set({ payloadJson: JSON.stringify(dataObj), updatedAt: Date.now() }, { merge: true });
+          fsOk = true;
+        } catch(e) {}
+      }
+      return { ghOk, fsOk };
+    },
+    pullJson: async function(filename, docId) {
+      const [ghData, fsData] = await Promise.all([ghPullJsonFile(filename), fsRestGetJsonDoc(docId)]);
+      if (ghData && fsData) {
+        return ((ghData.updatedAt || 0) >= (fsData.updatedAt || 0)) ? ghData : fsData;
+      }
+      return ghData || fsData || null;
+    }
+  };
+
   async function syncTestsToCloud(deletedId) {
-    let anyOk = false;
+    let ghOk = false, fsOk = false;
     try {
+      // 1. PRIMARY (100% Bulletproof for ALL Student Phones & Laptops): Push live_tests_catalog.json to GitHub CDN!
+      ghOk = await ghPushJsonFile('live_tests_catalog.json', { items: testsList, updatedAt: Date.now() });
+
+      // 2. SECONDARY: Authenticated Firestore per-test docs + master index
       if (deletedId) {
         await fsRestDelDoc('pt_doc_' + deletedId);
         const db = getGlobalFbDb();
         if (db) { try { await db.collection('ssc_config').doc('pt_doc_' + deletedId).delete(); } catch(e) {} }
       }
-      // 1. Save each test in its own Firestore doc (zero 1MB limit!) via Direct REST API
       const ids = [];
       for (const t of testsList) {
         if (!t || !t.id) continue;
         ids.push(t.id);
-        try {
-          const ok = await fsRestPutJsonDoc('pt_doc_' + t.id, JSON.stringify(t));
-          if (ok) anyOk = true;
-        } catch(e) {}
+        const ok = await fsRestPutJsonDoc('pt_doc_' + t.id, JSON.stringify(t));
+        if (ok) fsOk = true;
       }
-      // 2. Save master index doc so EVERY student phone fetches all live tests in 0.3s!
       const idxOk = await fsRestPutJsonDoc('pdf_topic_tests_idx', JSON.stringify({ ids, updatedAt: Date.now() }));
-      if (idxOk) anyOk = true;
-
-      // 3. Also mirror to Firebase JS SDK for real-time onSnapshot push!
+      if (idxOk) fsOk = true;
       const db = getGlobalFbDb();
       if (db) {
         try {
-          await db.collection('ssc_config').doc('pdf_topic_tests_idx').set({
-            payloadJson: JSON.stringify({ ids, updatedAt: Date.now() }),
-            updatedAt: Date.now()
-          }, { merge: true });
-          anyOk = true;
+          await db.collection('ssc_config').doc('pdf_topic_tests_idx').set({ payloadJson: JSON.stringify({ ids, updatedAt: Date.now() }), updatedAt: Date.now() }, { merge: true });
+          fsOk = true;
         } catch(e) {}
       }
     } catch(e) {}
-    return anyOk;
+    return { ghOk, fsOk };
   }
+  window.__v187SyncTestsNow = syncTestsToCloud;
 
   async function fetchTestsFromCloudReliable() {
     try {
-      const idxData = await fsRestGetJsonDoc('pdf_topic_tests_idx');
-      const cloudIds = (idxData && Array.isArray(idxData.ids)) ? idxData.ids : [];
-      const fetched = [];
-      if (cloudIds.length) {
-        const results = await Promise.all(cloudIds.map(id => fsRestGetJsonDoc('pt_doc_' + id)));
-        results.forEach(item => { if (item && item.id && Array.isArray(item.questions)) fetched.push(item); });
+      // 1. Pull from GitHub Raw CDN (instant worldwide, works on EVERY student laptop & phone!)
+      const ghPkg = await ghPullJsonFile('live_tests_catalog.json');
+      let fetched = (ghPkg && Array.isArray(ghPkg.items)) ? ghPkg.items.filter(x => x && x.id && Array.isArray(x.questions)) : [];
+
+      // 2. Also pull from Firestore index and merge any newer items
+      if (!fetched.length) {
+        const idxData = await fsRestGetJsonDoc('pdf_topic_tests_idx');
+        const cloudIds = (idxData && Array.isArray(idxData.ids)) ? idxData.ids : [];
+        if (cloudIds.length) {
+          const results = await Promise.all(cloudIds.map(id => fsRestGetJsonDoc('pt_doc_' + id)));
+          results.forEach(item => { if (item && item.id && Array.isArray(item.questions)) fetched.push(item); });
+        }
       }
+
       if (fetched.length) {
-        // Merge: cloud is authoritative, plus push any local-only tests if Admin just upgraded from v185!
         const cloudIdSet = new Set(fetched.map(x => x.id));
         const localOnly = testsList.filter(x => x && x.id && !cloudIdSet.has(x.id));
         testsList = [...localOnly, ...fetched];
         saveTestsLocal();
-        if (localOnly.length) { syncTestsToCloud(); }
-      } else if (testsList.length) {
-        // Admin already had tests in localStorage before v186 -> push them to Cloud immediately so all students get them!
+        if (localOnly.length && getV187GhCreds().tok) { syncTestsToCloud(); }
+      } else if (testsList.length && getV187GhCreds().tok) {
+        // Admin phone has tests locally that haven't been pushed to GitHub CDN yet -> auto-push immediately!
         syncTestsToCloud();
       }
     } catch(e) {}
@@ -26210,14 +26439,284 @@ INPUT JSON:
     if (typeof window.__v184RefreshTests === 'function') window.__v184RefreshTests();
   };
 
+  // ==================== v187 ALL-FEATURES ADMIN STUDIO + RAILWAY QUICK REVISION STUDIO ====================
+  const V187_FEAT_KEY = 'ssc_v187_all_features_data_v1';
+  let v187Feat = {
+    ssc:     { notice: { title:'', msg:'' }, revCards: [], subjectNotes: [], pyqMcqs: [] },
+    railway: { notice: { title:'', msg:'' }, revCards: [], subjectNotes: [], pyqMcqs: [] },
+    updatedAt: 0
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(V187_FEAT_KEY) || 'null');
+    if (saved && saved.ssc && saved.railway) v187Feat = saved;
+  } catch(e) {}
+
+  let v187RwRevFilter = 'All';
+  let v187RwRevFlipped = {};
+  let v187PyqPicked = {};
+
+  function saveV187FeatLocal() {
+    v187Feat.updatedAt = Date.now();
+    try { localStorage.setItem(V187_FEAT_KEY, JSON.stringify(v187Feat)); } catch(e) {}
+    renderV187StudioAdminLists();
+    renderV187StudentFeatures();
+    if (typeof window.__v184RenderRailwayViews === 'function') window.__v184RenderRailwayViews();
+  }
+
+  async function pushV187FeatCloud() {
+    if (!window.v187CloudSync) return { ghOk:false, fsOk:false };
+    return await window.v187CloudSync.pushJson('app_features_catalog.json', 'v187_all_features', v187Feat);
+  }
+
+  async function pullV187FeatCloud() {
+    if (!window.v187CloudSync) return;
+    const remote = await window.v187CloudSync.pullJson('app_features_catalog.json', 'v187_all_features');
+    if (remote && remote.ssc && remote.railway && (remote.updatedAt || 0) >= (v187Feat.updatedAt || 0)) {
+      v187Feat = remote;
+      try { localStorage.setItem(V187_FEAT_KEY, JSON.stringify(v187Feat)); } catch(e) {}
+      renderV187StudioAdminLists();
+      renderV187StudentFeatures();
+      if (typeof window.__v184RenderRailwayViews === 'function') window.__v184RenderRailwayViews();
+    }
+  }
+
+  function setStudioStatus(msg, isErr) {
+    const el = document.getElementById('v187-studio-sync-status');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = isErr
+      ? 'text-[11px] font-bold px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-200'
+      : 'text-[11px] font-bold px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200';
+    el.classList.remove('hidden');
+  }
+
+  window.v187ForceSyncAllToStudents = async function() {
+    setStudioStatus('⏳ Syncing ALL Live Tests & Features to Cloud (GitHub CDN + Firestore)...', false);
+    const tRes = (typeof window.__v187SyncTestsNow === 'function') ? await window.__v187SyncTestsNow() : { ghOk:false, fsOk:false };
+    const fRes = await pushV187FeatCloud();
+    const ok = tRes.ghOk || tRes.fsOk || fRes.ghOk || fRes.fsOk;
+    const msg = ok
+      ? `✅ LIVE SYNC COMPLETE! (GitHub CDN: ${tRes.ghOk || fRes.ghOk ? '✅' : '⚠️'} • Firestore: ${tRes.fsOk || fRes.fsOk ? '✅' : '⚠️'}) — Sabhi Student Phones & Laptops par ab dikhega!`
+      : '❌ Cloud Sync failed — Admin → 🚀 ZIP tab me apna GitHub Token save karein!';
+    setStudioStatus(msg, !ok);
+    if (typeof showToast === 'function') showToast(msg);
+  };
+
+  function getActiveAdminBucket() {
+    const p = (window.__v184AdminPortal === 'railway') ? 'railway' : 'ssc';
+    if (!v187Feat[p]) v187Feat[p] = { notice:{title:'',msg:''}, revCards:[], subjectNotes:[], pyqMcqs:[] };
+    return { p, b: v187Feat[p] };
+  }
+
+  window.v187SaveNotice = async function() {
+    const { p, b } = getActiveAdminBucket();
+    b.notice = {
+      title: (document.getElementById('v187-st-notice-title')?.value || '').trim(),
+      msg:   (document.getElementById('v187-st-notice-msg')?.value || '').trim()
+    };
+    saveV187FeatLocal();
+    const res = await pushV187FeatCloud();
+    setStudioStatus(res.ghOk || res.fsOk ? `✅ ${p.toUpperCase()} Live Notice sabhi students par update ho gaya!` : '⚠️ Local save hua; GitHub Token save karein cloud sync ke liye.', !(res.ghOk || res.fsOk));
+  };
+
+  window.v187AddRevCard = async function() {
+    const { p, b } = getActiveAdminBucket();
+    const sub = document.getElementById('v187-st-rev-sub')?.value || 'General Science';
+    const tag = (document.getElementById('v187-st-rev-tag')?.value || '').trim() || sub;
+    const q   = (document.getElementById('v187-st-rev-q')?.value || '').trim();
+    const a   = (document.getElementById('v187-st-rev-a')?.value || '').trim();
+    if (!q || !a) { setStudioStatus('❌ Front Question aur Back Answer dono likhein.', true); return; }
+    b.revCards.unshift({ id: 'rv_' + Date.now(), sub, tag, q, a });
+    saveV187FeatLocal();
+    document.getElementById('v187-st-rev-q').value = '';
+    document.getElementById('v187-st-rev-a').value = '';
+    const res = await pushV187FeatCloud();
+    setStudioStatus(res.ghOk || res.fsOk ? `✅ Quick Revision Card (${p.toUpperCase()}) LIVE sync ho gaya!` : '⚠️ Local save hua (GitHub Token check karein).', !(res.ghOk || res.fsOk));
+  };
+
+  window.v187DelRevCard = async function(id) {
+    const { b } = getActiveAdminBucket();
+    b.revCards = b.revCards.filter(x => x.id !== id);
+    saveV187FeatLocal();
+    await pushV187FeatCloud();
+  };
+
+  window.v187AddSubjectNote = async function() {
+    const { p, b } = getActiveAdminBucket();
+    const sub  = document.getElementById('v187-st-note-sub')?.value || 'gs';
+    const chap = (document.getElementById('v187-st-note-chap')?.value || '').trim();
+    const body = (document.getElementById('v187-st-note-body')?.value || '').trim();
+    if (!chap || !body) { setStudioStatus('❌ Chapter Title aur Notes dono likhein.', true); return; }
+    b.subjectNotes.unshift({ id: 'sn_' + Date.now(), sub, chap, body });
+    saveV187FeatLocal();
+    document.getElementById('v187-st-note-chap').value = '';
+    document.getElementById('v187-st-note-body').value = '';
+    const res = await pushV187FeatCloud();
+    setStudioStatus(res.ghOk || res.fsOk ? `✅ Subject Note (${p.toUpperCase()}) LIVE sync ho gaya!` : '⚠️ Local save hua.', !(res.ghOk || res.fsOk));
+  };
+
+  window.v187DelSubjectNote = async function(id) {
+    const { b } = getActiveAdminBucket();
+    b.subjectNotes = b.subjectNotes.filter(x => x.id !== id);
+    saveV187FeatLocal();
+    await pushV187FeatCloud();
+  };
+
+  window.v187AddPyqMcq = async function() {
+    const { p, b } = getActiveAdminBucket();
+    const exam = (document.getElementById('v187-st-pyq-exam')?.value || '').trim() || (p === 'railway' ? 'RRB NTPC' : 'SSC CGL');
+    const sub  = (document.getElementById('v187-st-pyq-sub')?.value || '').trim() || 'General Science';
+    const q    = (document.getElementById('v187-st-pyq-q')?.value || '').trim();
+    const opts = [0,1,2,3].map(i => (document.getElementById('v187-st-pyq-o'+i)?.value || '').trim());
+    const ans  = Number(document.getElementById('v187-st-pyq-ans')?.value || 0);
+    const exp  = (document.getElementById('v187-st-pyq-exp')?.value || '').trim();
+    if (!q || opts.some(o => !o)) { setStudioStatus('❌ Question aur chaaro options (A, B, C, D) bharein.', true); return; }
+    b.pyqMcqs.unshift({ id: 'pq_' + Date.now(), exam, sub, q, o: opts, a: ans, exp });
+    saveV187FeatLocal();
+    ['q','o0','o1','o2','o3','exp'].forEach(k => { const el = document.getElementById('v187-st-pyq-'+k); if (el) el.value = ''; });
+    const res = await pushV187FeatCloud();
+    setStudioStatus(res.ghOk || res.fsOk ? `✅ PYQ MCQ (${p.toUpperCase()}) LIVE sync ho gaya!` : '⚠️ Local save hua.', !(res.ghOk || res.fsOk));
+  };
+
+  window.v187DelPyqMcq = async function(id) {
+    const { b } = getActiveAdminBucket();
+    b.pyqMcqs = b.pyqMcqs.filter(x => x.id !== id);
+    saveV187FeatLocal();
+    await pushV187FeatCloud();
+  };
+
+  function renderV187StudioAdminLists() {
+    const { p, b } = getActiveAdminBucket();
+    const stTitle = document.getElementById('v187-studio-title');
+    if (stTitle) stTitle.textContent = p === 'railway' ? '🚂 Railway All-Features Live Manager' : '🎓 SSC All-Features Live Manager';
+    const nt = document.getElementById('v187-st-notice-title');
+    const nm = document.getElementById('v187-st-notice-msg');
+    if (nt && document.activeElement !== nt) nt.value = b.notice?.title || '';
+    if (nm && document.activeElement !== nm) nm.value = b.notice?.msg || '';
+
+    const rl = document.getElementById('v187-st-rev-list');
+    if (rl) rl.innerHTML = (b.revCards || []).map(c => `<div class="p-2 rounded-xl bg-slate-950 border border-white/10 flex items-center justify-between gap-2 text-[11px]"><span class="truncate text-white font-bold">⚡ ${esc(c.q)}</span><button type="button" onclick="window.v187DelRevCard('${c.id}')" class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-200 font-black">✕</button></div>`).join('') || '<p class="text-[10px] text-slate-500 text-center">0 cards added</p>';
+
+    const nl = document.getElementById('v187-st-note-list');
+    if (nl) nl.innerHTML = (b.subjectNotes || []).map(n => `<div class="p-2 rounded-xl bg-slate-950 border border-white/10 flex items-center justify-between gap-2 text-[11px]"><span class="truncate text-white font-bold">📚 ${esc(n.chap)} (${esc(n.sub)})</span><button type="button" onclick="window.v187DelSubjectNote('${n.id}')" class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-200 font-black">✕</button></div>`).join('') || '<p class="text-[10px] text-slate-500 text-center">0 notes added</p>';
+
+    const pl = document.getElementById('v187-st-pyq-list');
+    if (pl) pl.innerHTML = (b.pyqMcqs || []).map(q => `<div class="p-2 rounded-xl bg-slate-950 border border-white/10 flex items-center justify-between gap-2 text-[11px]"><span class="truncate text-white font-bold">🏛️ ${esc(q.q)}</span><button type="button" onclick="window.v187DelPyqMcq('${q.id}')" class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-200 font-black">✕</button></div>`).join('') || '<p class="text-[10px] text-slate-500 text-center">0 PYQs added</p>';
+  }
+
+  window.__v187SetRwRevFilt = function(f) { v187RwRevFilter = f; renderV187StudentFeatures(); };
+  window.__v187FlipRwRev = function(id) { v187RwRevFlipped[id] = !v187RwRevFlipped[id]; renderV187StudentFeatures(); };
+
+  function renderV187StudentFeatures() {
+    const isRw = document.body.classList.contains('railway-mode');
+    const b = isRw ? v187Feat.railway : v187Feat.ssc;
+
+    // 1. Live Home Notice Banner (Portal-Isolated)
+    const nh = document.getElementById('v187-home-notice-host');
+    if (nh) {
+      if (b && b.notice && (b.notice.title || b.notice.msg)) {
+        nh.classList.remove('hidden');
+        nh.innerHTML = `<div class="rounded-2xl p-3.5 bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-cyan-500/15 border border-amber-400/55 shadow-lg"><div class="text-xs sm:text-sm font-black text-amber-200">📢 ${esc(b.notice.title || 'Live Update')}</div>${b.notice.msg ? `<p class="text-[11px] text-slate-200 mt-0.5">${esc(b.notice.msg)}</p>` : ''}</div>`;
+      } else {
+        nh.classList.add('hidden');
+        nh.innerHTML = '';
+      }
+    }
+
+    // 2. Railway Quick Revision View (#v187-rw-rev-view) — ZERO English / SSC Vocab!
+    const revEl = document.getElementById('v187-rw-rev-view');
+    if (revEl) {
+      const cards = (v187Feat.railway.revCards || []).filter(c => v187RwRevFilter === 'All' || c.sub === v187RwRevFilter);
+      const decks = ['All', 'General Science', 'Railway GK & Static', 'Maths', 'Reasoning'];
+      revEl.innerHTML = `
+        <div class="glass-card rounded-3xl p-4 sm:p-5 border border-orange-400/40 bg-gradient-to-r from-[#2B1203]/90 via-slate-900 to-indigo-950/90 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2.5">
+              <button type="button" onclick="if(typeof switchView==='function') switchView('home');" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-orange-400/50 text-amber-200 text-xs font-black">← Back</button>
+              <div>
+                <h2 class="text-base sm:text-xl font-black text-white">⚡ Railway Quick Revision Decks</h2>
+                <p class="text-[11px] text-slate-300">Science • Railway GK • Maths &amp; Reasoning Rapid Flashcards (No English)</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-200 text-xs font-black">${cards.length} Cards</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${decks.map(d => `<button type="button" onclick="window.__v187SetRwRevFilt('${d}')" class="px-3 py-1.5 rounded-xl text-xs font-black border transition ${v187RwRevFilter === d ? 'bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950 border-amber-300' : 'bg-slate-900 text-slate-200 border-white/10'}">${d}</button>`).join('')}
+          </div>
+        </div>
+        ${cards.length ? `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${cards.map(c => {
+              const flipped = !!v187RwRevFlipped[c.id];
+              return `
+              <div onclick="window.__v187FlipRwRev('${c.id}')" class="cursor-pointer glass-card rounded-3xl p-5 border ${flipped ? 'border-emerald-400/60 bg-emerald-950/30' : 'border-cyan-400/35 bg-slate-900/90'} space-y-2.5 active:scale-[0.99] transition">
+                <div class="flex items-center justify-between text-[10px]">
+                  <span class="px-2 py-0.5 rounded bg-orange-500/20 text-amber-300 font-black">${esc(c.sub)} • ${esc(c.tag)}</span>
+                  <span class="text-cyan-300 font-bold">${flipped ? '✅ Answer' : '👆 Tap to Reveal'}</span>
+                </div>
+                <div class="text-sm sm:text-base font-black text-white leading-snug">${esc(c.q)}</div>
+                ${flipped ? `<div class="p-3 rounded-2xl bg-slate-950/90 border border-emerald-400/35 text-xs sm:text-sm text-emerald-200 font-bold leading-relaxed">💡 ${esc(c.a)}</div>` : ''}
+              </div>`;
+            }).join('')}
+          </div>` : `
+          <div class="glass-card rounded-3xl p-8 border border-white/10 text-center space-y-1.5">
+            <div class="text-3xl">⚡</div>
+            <div class="text-sm font-black text-white">0 Railway Quick Revision Cards</div>
+            <div class="text-xs text-slate-400">Naye Railway Rapid Flashcards add hote hi yahan dikh jayenge (SSC English yahan nahi aayega).</div>
+          </div>`}`;
+    }
+
+    // 3. Append Railway Subject Notes into Railway Subject View if any exist
+    const rwNotes = (v187Feat.railway.subjectNotes || []).filter(n => n.sub === v185RwSubjTab);
+    const subjEl = document.getElementById('v184-rw-subject-view');
+    if (subjEl && rwNotes.length) {
+      let nHost = document.getElementById('v187-rw-subj-notes-host');
+      if (!nHost) {
+        nHost = document.createElement('div');
+        nHost.id = 'v187-rw-subj-notes-host';
+        nHost.className = 'space-y-2.5';
+        subjEl.appendChild(nHost);
+      }
+      nHost.innerHTML = rwNotes.map(n => `
+        <div class="glass-card rounded-3xl p-4 border border-cyan-400/35 space-y-1.5">
+          <div class="text-xs font-black text-cyan-300">📖 ${esc(n.chap)}</div>
+          <div class="text-xs text-slate-200 whitespace-pre-line leading-relaxed">${esc(n.body)}</div>
+        </div>`).join('');
+    }
+  }
+
+  // Hook Admin Mode Switch & Portal Switch to update Studio + Railway Subtitles + Student Features
+  const _v185SetAdmin = window.setV180AdminMode;
+  window.setV180AdminMode = function(mode, silent) {
+    _v185SetAdmin(mode, silent);
+    renderV187StudioAdminLists();
+  };
+
+  const _v185SwitchPortal = window.switchAppExamPortal;
+  window.switchAppExamPortal = function(mode) {
+    _v185SwitchPortal(mode);
+    const isRw = (mode === 'railway');
+    const bSub = document.getElementById('v187-brand-sub');
+    if (bSub) bSub.textContent = isRw ? 'RRB NTPC • Group-D • ALP • RPF • JE' : 'CGL • CHSL • MTS • 6-Yr PYQ';
+    const tPyq = document.getElementById('v187-tile-pyq-sub');
+    if (tPyq) tPyq.textContent = isRw ? 'RRB Chapter & Exam-Wise PYQs' : '467 CGL 2026 Real Qs';
+    const tTest = document.getElementById('v187-tile-test-sub');
+    if (tTest) tTest.textContent = isRw ? '+1 / -0.33 RRB CBT Arena' : '+2 / -0.50 & 60s Blitz';
+    renderV187StudentFeatures();
+  };
+
   setTimeout(() => {
     window.setV180AdminMode(activePortal === 'railway' ? 'railway' : 'ssc', true);
     window.__v184RenderRailwayViews();
+    renderV187StudentFeatures();
+    pullV187FeatCloud();
     if (activePortal === 'railway') window.switchAppExamPortal('railway');
   }, 80);
+  setInterval(() => { if (!document.hidden) pullV187FeatCloud(); }, 45000);
 })();
 </script>
 <!-- V178_RAILWAY_PORTAL_END -->
 
+<script id="v188-live-patch-js" src="./app_live_patch.js?v=188" defer></script>
 </body>
 </html>
