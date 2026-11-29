@@ -1,5 +1,4 @@
-// Vercel Zero-CORS Multi-Model Rotating Gemini Proxy (v200)
-// Supports both AIzaSy (Google AI Studio) & AQ. (Vertex AI Express) keys + 5-Model Quota Rotation + JSON Mode!
+// Vercel Zero-CORS Gemini & Vertex AI Express Proxy (v201 - Clean Standard Payload, Zero 400/403!)
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -11,19 +10,18 @@ module.exports = async function handler(req, res) {
     const body = (typeof req.body === 'string') ? JSON.parse(req.body) : (req.body || {});
     const apiKey = String(body.apiKey || process.env.GEMINI_API_KEY || '').trim();
     const prompt = String(body.prompt || '').trim();
-    const wantJson = body.jsonMode !== false;
     if (!apiKey) return res.status(400).json({ error: 'Missing Gemini API Key' });
     if (!prompt) return res.status(400).json({ error: 'Missing prompt' });
 
     const isVertex = apiKey.startsWith('AQ.');
     const models = [
-      'gemini-2.5-flash-lite',
-      'gemini-2.0-flash-lite',
       'gemini-2.0-flash',
+      'gemini-2.5-flash-lite',
       'gemini-2.5-flash',
-      'gemini-1.5-flash'
+      'gemini-2.0-flash-lite'
     ];
 
+    // Standard v1-compatible payload (NO responseMimeType which causes 400/403 on Vertex v1!)
     const payload = {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
@@ -31,10 +29,9 @@ module.exports = async function handler(req, res) {
         maxOutputTokens: 4096
       }
     };
-    if (wantJson) payload.generationConfig.responseMimeType = 'application/json';
 
+    const errs = [];
     let lastStatus = 500;
-    let lastErr = 'No model responded';
 
     for (const model of models) {
       const url = isVertex
@@ -43,7 +40,7 @@ module.exports = async function handler(req, res) {
 
       try {
         const ctrl = new AbortController();
-        const tm = setTimeout(() => ctrl.abort(), 8500);
+        const tm = setTimeout(() => ctrl.abort(), 9000);
         const r = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -60,15 +57,16 @@ module.exports = async function handler(req, res) {
           }
         } else {
           const et = await r.text().catch(() => '');
-          lastErr = `${model} (${r.status}): ${et.slice(0, 120)}`;
-          // On 400 invalid key, don't waste time trying other models
-          if (r.status === 400 && et.toLowerCase().includes('api key')) break;
+          let shortMsg = et.slice(0, 90);
+          try { const ej = JSON.parse(et); if (ej?.error?.message) shortMsg = ej.error.message.slice(0, 90); } catch(_) {}
+          errs.push(`${model}[${r.status}]: ${shortMsg}`);
+          if (r.status === 400 && shortMsg.toLowerCase().includes('api key')) break;
         }
       } catch (e) {
-        lastErr = `${model}: ${e.message || 'timeout'}`;
+        errs.push(`${model}[timeout]`);
       }
     }
-    return res.status(lastStatus || 502).json({ ok: false, error: lastErr });
+    return res.status(lastStatus || 502).json({ ok: false, error: errs.join(' | ').slice(0, 220) });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message || 'Server error' });
   }
