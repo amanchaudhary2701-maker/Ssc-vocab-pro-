@@ -741,6 +741,28 @@
       -webkit-overflow-scrolling: touch !important;
     }
   </style>
+
+<!-- V183_RAILWAY_UNIFIED_CSS_START -->
+<style>
+  /* When in Railway Mode, keep the EXACT SAME premium SSC interface — simply hide ALL English & Vocab elements! */
+  body.railway-mode #ai-live-home-card,
+  body.railway-mode #ailt-test-banner,
+  body.railway-mode #classic-carousel-track,
+  body.railway-mode #classic-carousel-dots,
+  body.railway-mode [data-subj-tab="english"],
+  body.railway-mode #pyq-subj-english,
+  body.railway-mode [data-pyq-subj="english"],
+  body.railway-mode [data-spdf-sub="English"],
+  body.railway-mode .rw-hide-in-railway {
+    display: none !important;
+  }
+  body.railway-mode #v183-rw-home-live-banner,
+  body.railway-mode #v183-rw-test-arena-banner {
+    display: block !important;
+  }
+</style>
+<!-- V183_RAILWAY_UNIFIED_CSS_END -->
+
 </head>
 <body class="text-slate-100 antialiased selection:bg-cyan-400/30 selection:text-cyan-100">
   <!-- ==================== STAGE 1: 3D ANIMATED SPLASH SCREEN ==================== -->
@@ -1123,11 +1145,11 @@
       <!-- ==================== VIEW 0: KGS-STYLE EDTECH HOME DASHBOARD ==================== -->
       <section id="view-home" class="view-section space-y-4 sm:space-y-5">
         <!-- V179_SELECTIONWAY_SWITCH_START -->
-        <div class="w-full p-1 rounded-full bg-slate-900/95 border-2 border-cyan-400/55 shadow-xl grid grid-cols-2 gap-1">
-          <button type="button" onclick="window.switchAppExamPortal('ssc')" class="py-2.5 px-3 rounded-full bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 text-xs sm:text-sm font-black shadow-md flex items-center justify-center gap-1.5 transition">
+        <div id="v183-mode-pill-wrap" class="w-full p-1 rounded-full bg-slate-900/95 border-2 border-cyan-400/55 shadow-xl grid grid-cols-2 gap-1">
+          <button type="button" id="v183-pill-ssc" onclick="window.switchAppExamPortal('ssc')" class="py-2.5 px-3 rounded-full bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 text-xs sm:text-sm font-black shadow-md flex items-center justify-center gap-1.5 transition">
             <span>🎓</span><span>SSC Vocab Pro</span>
           </button>
-          <button type="button" onclick="window.switchAppExamPortal('railway')" class="py-2.5 px-3 rounded-full bg-transparent hover:bg-white/5 text-amber-300 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition active:scale-95">
+          <button type="button" id="v183-pill-rw" onclick="window.switchAppExamPortal('railway')" class="py-2.5 px-3 rounded-full bg-transparent hover:bg-white/5 text-amber-300 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition active:scale-95">
             <span>🚂</span><span>Railway Mode</span>
           </button>
         </div>
@@ -1210,6 +1232,22 @@
         </div>
 
         <!-- 🔴 ALL-INDIA DAILY 2:00 PM LIVE 100-Q SSC VOCAB TEST CARD -->
+        <!-- V183_RW_HOME_BANNER_START -->
+        <div id="v183-rw-home-live-banner" class="hidden rounded-3xl p-5 bg-gradient-to-br from-rose-950 via-indigo-950 to-slate-900 border-2 border-orange-400/65 shadow-2xl space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/60 text-amber-200 text-[10px] font-black">● LIVE RRB CBT PATTERN</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 text-[10px] font-black">Science • Maths • Reas • GK</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-black text-white leading-snug">🇮🇳 All-India Daily Live Railway CBT Test (RRB Pattern)</h3>
+          <p class="text-xs text-slate-200">General Science (NCERT) + Railway GK + Maths + Reasoning • Real RRB Marking (+1.00 / −0.33) • Instant Percentile &amp; Cut-Off Analysis</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            <button type="button" onclick="window.startRwMockTest('full')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black shadow">🚂 Full RRB Mock</button>
+            <button type="button" onclick="window.startRwMockTest('science')" class="py-2.5 px-3 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-black">🔬 Science 20Q</button>
+            <button type="button" onclick="window.startRwMockTest('gk')" class="py-2.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-black">🌍 Railway GK</button>
+            <button type="button" onclick="window.startRwMockTest('math_reas')" class="py-2.5 px-3 rounded-xl bg-violet-500/20 border border-violet-400/50 text-violet-200 text-xs font-black">➗ Maths+Reas</button>
+          </div>
+        </div>
+        <!-- V183_RW_HOME_BANNER_END -->
         <div id="ai-live-home-card" class="sheen-3d classic-banner-keep rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-rose-950 via-red-900 to-indigo-950 border-2 border-rose-400/55 shadow-2xl space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="space-y-1">
@@ -2239,6 +2277,23 @@
       <section id="view-test" class="view-section hidden space-y-5">
         <div id="v164-test-uploaded-host" class="hidden space-y-2.5"></div>
         <!-- NEXT-GEN 3D CBT EXAM ARENA HEADER -->
+        <!-- V183_RW_TEST_BANNER_START -->
+        <div id="v183-rw-test-arena-banner" class="hidden rounded-3xl p-5 bg-gradient-to-r from-[#2B1203] via-indigo-950 to-slate-900 border-2 border-orange-400/60 shadow-2xl space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full bg-orange-400 text-slate-950 text-[10px] font-black uppercase">🚂 RAILWAY RRB CBT EXAM ARENA (+1 / −0.33)</span>
+              <h3 class="text-base sm:text-xl font-black text-white mt-1">RRB NTPC • Group-D • ALP • RPF Speed Mocks</h3>
+              <p class="text-xs text-slate-300">General Science + Maths + Reasoning + Railway GK — Niche Pinnacle Maths ke 216 Sets bhi available hain!</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" onclick="window.startRwMockTest('full')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 text-xs font-black shadow">🚂 Full RRB Mock</button>
+            <button type="button" onclick="window.startRwMockTest('science')" class="py-2.5 px-3 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-black">🔬 Science Test</button>
+            <button type="button" onclick="window.startRwMockTest('gk')" class="py-2.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-black">🌍 Railway GK</button>
+            <button type="button" onclick="window.startRwMockTest('math_reas')" class="py-2.5 px-3 rounded-xl bg-violet-500/20 border border-violet-400/50 text-violet-200 text-xs font-black">➗ Maths + Reas</button>
+          </div>
+        </div>
+        <!-- V183_RW_TEST_BANNER_END -->
         <div id="ailt-test-banner" class="sheen-3d classic-banner-keep rounded-3xl p-5 bg-gradient-to-r from-rose-700 via-indigo-800 to-blue-900 border-2 border-rose-400/40 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3.5">
             <div class="anim-float-3d w-12 h-12 rounded-2xl bg-white/15 border border-white/30 flex items-center justify-center text-2xl shrink-0">🏆</div>
@@ -25085,48 +25140,117 @@ INPUT JSON:
     return out;
   }
 
+  const SSC_EXAMS = ['SSC CGL', 'SSC CHSL', 'SSC MTS', 'SSC CPO', 'SSC GD'];
+  const RW_EXAMS  = ['RRB NTPC', 'RRB Group-D', 'RRB ALP', 'RPF SI', 'RRB JE'];
+
+  function tagEnglishOnlyBlocksOnce() {
+    if (document.body.dataset.v183Tagged === '1') return;
+    document.body.dataset.v183Tagged = '1';
+    // Mark Vocab-only cards on #view-home so they hide cleanly in Railway Mode
+    const home = document.getElementById('view-home');
+    if (home) {
+      Array.from(home.children).forEach(ch => {
+        const txt = (ch.textContent || '');
+        if (
+          txt.includes('Vocabulary Courses') ||
+          txt.includes('BlackBook + 467') ||
+          txt.includes('Word of the Day') ||
+          ch.querySelector('#classic-carousel-track') ||
+          ch.querySelector('#kgs-wotd-line')
+        ) {
+          ch.classList.add('rw-hide-in-railway');
+        }
+      });
+      // Also hide English/Vocab-only buttons inside "Practice, Tests & Smart Tools" grid
+      home.querySelectorAll('button, a').forEach(b => {
+        const t = (b.textContent || '').toLowerCase();
+        if (t.includes('vocab vault') || t.includes('syn/ant') || t.includes('syn / ant') || t.includes('blackbook') || t.includes('idioms') || t.includes('one word') || t.includes('word of the day')) {
+          b.classList.add('rw-hide-in-railway');
+        }
+      });
+    }
+    // Mark English PYQ tab button in #pyq-subject-bar
+    document.querySelectorAll('#pyq-subject-bar button').forEach(b => {
+      if ((b.textContent || '').toLowerCase().includes('english')) b.classList.add('rw-hide-in-railway');
+    });
+  }
+
   window.switchAppExamPortal = function(mode) {
     activePortal = (mode === 'railway') ? 'railway' : 'ssc';
+    const isRw = activePortal === 'railway';
     try { localStorage.setItem(PORTAL_KEY, activePortal); } catch(e) {}
-    const rwEl = document.getElementById('v178-railway-portal');
-    window.setV180AdminMode = function(mode) {
-    const isRw = mode === 'railway';
-    const bS = document.getElementById('v180-adm-mode-ssc');
-    const bR = document.getElementById('v180-adm-mode-rw');
-    const ban = document.getElementById('v181-adm-mode-banner');
-    if (bS) bS.className = !isRw
-      ? 'py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 text-xs font-black shadow transition'
-      : 'py-2 px-3 rounded-xl bg-transparent text-cyan-300 text-xs font-black transition';
-    if (bR) bR.className = isRw
-      ? 'py-2 px-3 rounded-xl bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 text-xs font-black shadow transition'
-      : 'py-2 px-3 rounded-xl bg-transparent text-amber-300 text-xs font-black transition';
-    if (ban) ban.classList.toggle('hidden', !isRw);
+    tagEnglishOnlyBlocksOnce();
 
-    const vocabTabBtn = document.querySelector('.adm-tab-btn[data-admtab="vocab"]');
-    if (vocabTabBtn) vocabTabBtn.classList.toggle('hidden', isRw);
+    // Always keep old separate mini-overlay hidden — use the FULL unified interface!
+    document.getElementById('v178-railway-portal')?.classList.add('hidden');
+    document.body.style.overflow = '';
+    document.body.classList.toggle('railway-mode', isRw);
 
-    const destEl = document.getElementById('v163-pt-dest');
-    const subjEl = document.getElementById('v163-pt-subj');
-    if (destEl) destEl.value = isRw ? 'railway' : 'home_test';
-    if (subjEl) subjEl.value = isRw ? 'Railway' : 'Geography';
-    const pdfSubEl = document.getElementById('adm-pdf-subject');
-    if (pdfSubEl && isRw) pdfSubEl.value = 'Science';
+    // 1. Update SelectionWay 50/50 Pill Switcher visual state
+    const pWrap = document.getElementById('v183-mode-pill-wrap');
+    const pSsc  = document.getElementById('v183-pill-ssc');
+    const pRw   = document.getElementById('v183-pill-rw');
+    if (pWrap) {
+      pWrap.className = isRw
+        ? 'w-full p-1 rounded-full bg-slate-900/95 border-2 border-orange-400/65 shadow-xl grid grid-cols-2 gap-1'
+        : 'w-full p-1 rounded-full bg-slate-900/95 border-2 border-cyan-400/55 shadow-xl grid grid-cols-2 gap-1';
+    }
+    if (pSsc) {
+      pSsc.className = !isRw
+        ? 'py-2.5 px-3 rounded-full bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 text-xs sm:text-sm font-black shadow-md flex items-center justify-center gap-1.5 transition'
+        : 'py-2.5 px-3 rounded-full bg-transparent hover:bg-white/5 text-cyan-300 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition active:scale-95';
+    }
+    if (pRw) {
+      pRw.className = isRw
+        ? 'py-2.5 px-3 rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-400 text-slate-950 text-xs sm:text-sm font-black shadow-md flex items-center justify-center gap-1.5 transition'
+        : 'py-2.5 px-3 rounded-full bg-transparent hover:bg-white/5 text-amber-300 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition active:scale-95';
+    }
 
-    const targetBtn = document.querySelector(isRw ? '.adm-tab-btn[data-admtab="pdftest"]' : '.adm-tab-btn[data-admtab="keys"]');
-    if (targetBtn) targetBtn.click();
+    // 2. Update Brand Title & Logo Badge (SSC <-> RRB)
+    const brandTitle = document.getElementById('app-brand-title');
+    if (brandTitle) brandTitle.textContent = isRw ? 'Railway RRB 3D Pro' : 'SSC Vocab 3D Pro';
+    const logoCube = document.getElementById('logo-cube');
+    if (logoCube) {
+      logoCube.innerHTML = isRw
+        ? '<span class="text-xs leading-none">🚂</span><span class="text-[8px] font-black text-amber-300 tracking-tighter leading-none mt-0.5">RRB</span>'
+        : '<span class="text-xs leading-none">👑</span><span class="text-[8px] font-black text-amber-300 tracking-tighter leading-none mt-0.5">SSC</span>';
+    }
 
-    if (typeof showToast === 'function') showToast(isRw ? '🚂 Railway Admin Mode ON — PDF→Test & Uploads ab Railway Portal me jayenge!' : '🎓 SSC Admin Mode ON!');
-  };
+    // 3. Swap Exam Category Pills (#tb-exam-bar: SSC CGL..GD <-> RRB NTPC..JE)
+    const examPills = document.querySelectorAll('#tb-exam-bar .tb-exam-pill');
+    const labels = isRw ? RW_EXAMS : SSC_EXAMS;
+    examPills.forEach((btn, idx) => {
+      if (labels[idx]) {
+        btn.textContent = labels[idx];
+        btn.dataset.tbExam = labels[idx];
+      }
+    });
 
-  if (activePortal === 'railway') {
-      rwEl?.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-      window.switchRwTab(rwTab);
-      if (typeof showToast === 'function') showToast('🚂 Railway Mode ON — Ab sirf Railway portal dikhega!');
-    } else {
-      rwEl?.classList.add('hidden');
-      document.body.style.overflow = '';
-      if (typeof showToast === 'function') showToast('🎓 SSC Vocab Pro Mode ON!');
+    // 4. Update Greeting subtitle (remove "Words Mastered" in Railway Mode)
+    const gMeta = document.getElementById('kgs-greet-meta');
+    if (gMeta) {
+      if (isRw) {
+        if (!gMeta.dataset.sscOrig) gMeta.dataset.sscOrig = gMeta.textContent;
+        gMeta.textContent = 'Target: RRB NTPC / Group-D • Science, Maths, Reas & GK';
+      } else if (gMeta.dataset.sscOrig) {
+        gMeta.textContent = gMeta.dataset.sscOrig;
+      }
+    }
+
+    // 5. Auto-switch Subject & PYQ away from English if currently on English!
+    if (isRw) {
+      const engSubjBtn = document.querySelector('[data-subj-tab="english"]');
+      if (engSubjBtn && engSubjBtn.className.includes('bg-')) {
+        document.querySelector('[data-subj-tab="gs"]')?.click();
+      }
+      const engPyq = document.getElementById('pyq-subj-english');
+      if (engPyq && !engPyq.classList.contains('hidden')) {
+        document.querySelector('#pyq-subject-bar button[data-pyq-subj="gk"], #pyq-subject-bar button[data-pyq-subj="maths"]')?.click();
+      }
+    }
+
+    if (typeof showToast === 'function') {
+      showToast(isRw ? '🚂 Railway RRB Mode ON — Same Full Interface (English Hidden!)' : '🎓 SSC Vocab 3D Pro Mode ON!');
     }
   };
 
