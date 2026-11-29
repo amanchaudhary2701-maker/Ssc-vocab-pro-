@@ -1033,6 +1033,11 @@
             </h1>
             <p id="app-brand-subtitle" class="text-[10px] text-slate-400 leading-none hidden xl:block whitespace-nowrap">CGL • CHSL • MTS • 6-Yr PYQ</p>
           </div>
+        <!-- V178_RAILWAY_SWITCH_BTN_START -->
+        <button type="button" id="v178-switch-to-railway-btn" onclick="window.switchAppExamPortal('railway')" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-400 hover:brightness-110 text-slate-950 text-[11px] font-black shadow-lg flex items-center gap-1 shrink-0 active:scale-95 transition" title="Switch to Railway RRB Portal">
+          <span>🚂</span><span>Railway</span>
+        </button>
+        <!-- V178_RAILWAY_SWITCH_BTN_END -->
         </div>
 
         <!-- Desktop Compact Navigation -->
@@ -12143,6 +12148,7 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
               <label class="text-[10px] font-black text-emerald-300 uppercase">0️⃣ Kahan Add Karna Hai? (App Section Chunein) *</label>
               <select id="v163-pt-dest" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border-2 border-emerald-400/55 text-xs text-emerald-200 font-black">
                 <option value="home_test">🏠 Home Screen Live + Eduquity Test (Default)</option>
+                <option value="railway">🚂 Railway Portal (Home / PYQ / Test)</option>
                 <option value="pyq">🏛️ PYQ Section (PYQ Tab me jaye)</option>
                 <option value="test">📝 Test Section (Test Tab me jaye)</option>
                 <option value="subject">📚 Subject Section (Subject Tab me jaye)</option>
@@ -12158,6 +12164,7 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
                   <option value="Polity">🏛️ GS — Polity (राजव्यवस्था)</option>
                   <option value="History">📜 GS — History (इतिहास)</option>
                   <option value="Science">🔬 GS — General Science</option>
+                  <option value="Railway">🚂 Railway (RRB Special)</option>
                   <option value="English">📘 English (Vocab / Grammar)</option>
                   <option value="Maths">➗ Maths (Arithmetic / Adv)</option>
                   <option value="Reasoning">🧠 Reasoning</option>
@@ -24920,6 +24927,489 @@ INPUT JSON:
 })();
 </script>
 <!-- V163_PDFTEST_MODAL_AND_SCRIPT_END -->
+
+
+<!-- V178_RAILWAY_PORTAL_START -->
+<div id="v178-railway-portal" class="hidden fixed inset-0 z-[95] bg-[#060C1A] text-white flex flex-col overflow-hidden">
+  <!-- RAILWAY TOP STICKY HEADER -->
+  <header class="sticky top-0 z-20 px-3 sm:px-5 py-2.5 bg-gradient-to-r from-[#1A0B02] via-[#1C1208] to-[#0B162C] border-b border-orange-400/45 flex items-center justify-between gap-2 shrink-0 shadow-xl">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-400 border-2 border-yellow-200 flex flex-col items-center justify-center shadow-lg shrink-0">
+        <span class="text-sm leading-none">🚂</span>
+        <span class="text-[8px] font-black text-slate-950 leading-none mt-0.5">RRB</span>
+      </div>
+      <div class="min-w-0">
+        <div class="text-sm sm:text-base font-black bg-gradient-to-r from-amber-300 via-orange-300 to-yellow-200 bg-clip-text text-transparent truncate">Railway RRB 3D Pro</div>
+        <div class="text-[10px] text-orange-200/85 font-bold truncate">NTPC • Group-D • ALP • RPF • JE</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="window.switchAppExamPortal('ssc')" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:brightness-110 text-slate-950 text-[11px] font-black shadow flex items-center gap-1 active:scale-95 transition">
+        <span>⇄</span><span>SSC Mode</span>
+      </button>
+      <button type="button" onclick="document.getElementById('open-admin-btn')?.click()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-black">🛡️ Admin</button>
+    </div>
+  </header>
+
+  <!-- RAILWAY MAIN SCROLLABLE CONTENT (ONLY RAILWAY PAGES — ZERO SSC PAGES!) -->
+  <div id="v178-rw-main" class="flex-1 overflow-y-auto px-3 sm:px-5 py-4 pb-20 max-w-5xl w-full mx-auto space-y-4"></div>
+
+  <!-- RAILWAY DEDICATED 5-TAB BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-[#080F20]/95 backdrop-blur border-t border-orange-400/35 px-2 py-1.5 grid grid-cols-5 gap-1">
+    <button type="button" data-rw-tab="home" onclick="window.switchRwTab('home')" class="rw-nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-black text-amber-300 bg-orange-500/20 border border-orange-400/50">
+      <span class="text-base leading-none">🏠</span><span>Home</span>
+    </button>
+    <button type="button" data-rw-tab="subject" onclick="window.switchRwTab('subject')" class="rw-nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-300">
+      <span class="text-base leading-none">📚</span><span>Subject</span>
+    </button>
+    <button type="button" data-rw-tab="pyq" onclick="window.switchRwTab('pyq')" class="rw-nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-300">
+      <span class="text-base leading-none">🏛️</span><span>PYQ</span>
+    </button>
+    <button type="button" data-rw-tab="test" onclick="window.switchRwTab('test')" class="rw-nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-300">
+      <span class="text-base leading-none">📝</span><span>Test</span>
+    </button>
+    <button type="button" data-rw-tab="pdfs" onclick="window.switchRwTab('pdfs')" class="rw-nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-300">
+      <span class="text-base leading-none">📂</span><span>PDFs</span>
+    </button>
+  </nav>
+</div>
+
+<!-- RAILWAY CBT TEST MODAL (True RRB +1 / -0.33 Negative Marking + One-Attempt Lock + Auto PDF!) -->
+<div id="v178-rw-cbt-modal" class="hidden fixed inset-0 z-[130] bg-slate-950 flex flex-col overflow-hidden">
+  <div class="px-3.5 py-2.5 bg-gradient-to-r from-[#240F03] via-slate-900 to-[#0B1F3A] border-b border-orange-400/50 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <button type="button" onclick="window.closeRwCbt()" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-white/15 text-white text-xs font-black">← Back</button>
+      <div class="min-w-0">
+        <div id="v178-rw-cbt-timer" class="text-sm font-black text-amber-300">⏱ 20:00</div>
+        <div id="v178-rw-cbt-title" class="text-[11px] font-bold text-orange-200 truncate">🚂 RRB CBT Mock Test</div>
+      </div>
+    </div>
+    <button type="button" onclick="window.v178SubmitRwCbt()" id="v178-rw-submit-btn" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 text-xs font-black shadow">✅ Submit</button>
+  </div>
+  <div id="v178-rw-cbt-body" class="flex-1 overflow-y-auto p-3 sm:p-5 max-w-4xl w-full mx-auto space-y-3.5"></div>
+</div>
+
+<script>
+(function initV178RailwayDualPortal() {
+  const PORTAL_KEY = 'ssc_app_exam_portal_v1';
+  const RW_PYQS = [{"sub": "General Science", "q": "विद्युत धारा (Electric Current) का SI मात्रक क्या है?", "o": ["वोल्ट (Volt)", "एम्पियर (Ampere)", "ओम (Ohm)", "वाट (Watt)"], "a": 1, "exp": "विद्युत धारा का SI मात्रक एम्पियर (A) है; इसे अमीटर (Ammeter) से मापा जाता है।"}, {"sub": "General Science", "q": "मानव शरीर की सबसे बड़ी ग्रंथि (Largest Gland) कौन-सी है?", "o": ["अग्न्याशय (Pancreas)", "यकृत (Liver)", "थायरॉइड (Thyroid)", "पीयूष ग्रंथि (Pituitary)"], "a": 1, "exp": "यकृत (Liver) मानव शरीर की सबसे बड़ी ग्रंथि है जो पित्त रस (Bile Juice) का स्राव करती है।"}, {"sub": "General Science", "q": "धोने का सोडा (Washing Soda) का रासायनिक सूत्र क्या है?", "o": ["NaHCO₃", "Na₂CO₃·10H₂O", "CaOCl₂", "NaOH"], "a": 1, "exp": "धोने का सोडा सोडियम कार्बोनेट डेकाहाइड्रेट (Na₂CO₃·10H₂O) है, जबकि बेकिंग सोडा NaHCO₃ है।"}, {"sub": "General Science", "q": "कोशिका का 'पावर हाउस' (Powerhouse of the Cell) किसे कहा जाता है?", "o": ["राइबोसोम", "माइटोकॉन्ड्रिया", "लाइसोसोम", "गॉल्जीकाय"], "a": 1, "exp": "माइटोकॉन्ड्रिया कोशिकीय श्वसन द्वारा ATP के रूप में ऊर्जा उत्पन्न करता है।"}, {"sub": "General Science", "q": "प्रकाश की चाल निर्वात (Vacuum) में लगभग कितनी होती है?", "o": ["3 × 10⁶ m/s", "3 × 10⁸ m/s", "3 × 10⁵ m/s", "1.5 × 10⁸ m/s"], "a": 1, "exp": "निर्वात में प्रकाश का वेग 3 × 10⁸ मीटर/सेकंड (3 लाख किमी/सेकंड) होता है।"}, {"sub": "General Science", "q": "मानव रक्त का सामान्य pH मान कितना होता है?", "o": ["6.4", "7.0", "7.4", "8.2"], "a": 2, "exp": "मानव रक्त हल्का क्षारीय होता है जिसका सामान्य pH मान 7.35 से 7.45 (औसत 7.4) होता है।"}, {"sub": "General Science", "q": "वाहनों के हेडलाइट (Headlight) में किस दर्पण का उपयोग किया जाता है?", "o": ["उत्तल दर्पण", "अवतल दर्पण (Concave Mirror)", "समतल दर्पण", "बेलनाकार दर्पण"], "a": 1, "exp": "अवतल दर्पण समानांतर प्रकाश किरण पुंज बनाता है; साइड मिरर में उत्तल दर्पण का उपयोग होता है।"}, {"sub": "General Science", "q": "विटामिन C की कमी से कौन-सा रोग होता है?", "o": ["रतौंधी", "बेरी-बेरी", "स्कर्वी (Scurvy)", "रिकेट्स"], "a": 2, "exp": "विटामिन C (एस्कॉर्बिक अम्ल) की कमी से मसूड़ों से खून आना (स्कर्वी) रोग होता है।"}, {"sub": "General Science", "q": "आधुनिक आवर्त सारणी (Modern Periodic Table) किस पर आधारित है?", "o": ["परमाणु द्रव्यमान", "परमाणु क्रमांक (Atomic Number)", "न्यूट्रॉन संख्या", "संयोजकता"], "a": 1, "exp": "हेनरी मोज़ले (1913) की आधुनिक आवर्त सारणी तत्वों के परमाणु क्रमांक पर आधारित है।"}, {"sub": "General Science", "q": "ध्वनि तरंगें किस माध्यम में नहीं चल सकतीं?", "o": ["ठोस", "द्रव", "गैस", "निर्वात (Vacuum)"], "a": 3, "exp": "ध्वनि यांत्रिक अनुदैर्ध्य तरंग है जिसे संचरण के लिए माध्यम चाहिए; निर्वात में इसकी चाल शून्य होती है।"}, {"sub": "General Science", "q": "निम्नलिखित में से कौन-सी धातु कमरे के तापमान पर द्रव अवस्था में पाई जाती है?", "o": ["सोडियम", "पारा (Mercury)", "गैलियम", "ताँबा"], "a": 1, "exp": "पारा (Hg) एकमात्र धातु है जो कमरे के तापमान पर द्रव है; अधातुओं में ब्रोमीन (Br) द्रव है।"}, {"sub": "General Science", "q": "ओम के नियम (Ohm's Law) के अनुसार सही संबंध कौन-सा है?", "o": ["V = I / R", "V = I × R", "I = V × R", "R = V × I"], "a": 1, "exp": "स्थिर तापमान पर विभवांतर (V) = धारा (I) × प्रतिरोध (R)।"}, {"sub": "General Science", "q": "मनुष्य के हृदय में कितने कक्ष (Chambers) होते हैं?", "o": ["2", "3", "4", "5"], "a": 2, "exp": "मानव हृदय में 4 कक्ष (2 आलिंद और 2 निलय) होते हैं।"}, {"sub": "General Science", "q": "पौधों में जल एवं खनिज का परिवहन किस ऊतक द्वारा होता है?", "o": ["फ्लोएम", "जाइलम (Xylem)", "पैरेन्काइमा", "कोलेन्काइमा"], "a": 1, "exp": "जाइलम जड़ों से जल व खनिज ऊपर ले जाता है, जबकि फ्लोएम भोजन का परिवहन करता है।"}, {"sub": "General Science", "q": "न्यूटन के किस गति नियम को 'जड़त्व का नियम' (Law of Inertia) कहा जाता है?", "o": ["प्रथम नियम", "द्वितीय नियम", "तृतीय नियम", "गुरुत्वाकर्षण नियम"], "a": 0, "exp": "न्यूटन के प्रथम नियम के अनुसार कोई वस्तु अपनी विराम या गति की अवस्था बनाए रखती है जब तक बाह्य बल न लगे।"}, {"sub": "General Science", "q": "वायुमंडल में सर्वाधिक मात्रा में पाई जाने वाली गैस कौन-सी है?", "o": ["ऑक्सीजन (21%)", "नाइट्रोजन (78%)", "आर्गन (0.93%)", "कार्बन डाइऑक्साइड (0.04%)"], "a": 1, "exp": "पृथ्वी के वायुमंडल में लगभग 78.08% नाइट्रोजन और 20.95% ऑक्सीजन है।"}, {"sub": "General Science", "q": "लाफिंग गैस (Laughing Gas) का रासायनिक नाम क्या है?", "o": ["नाइट्रिक ऑक्साइड (NO)", "नाइट्रस ऑक्साइड (N₂O)", "नाइट्रोजन डाइऑक्साइड", "अमोनिया"], "a": 1, "exp": "नाइट्रस ऑक्साइड (N₂O) को हँसाने वाली गैस कहा जाता है।"}, {"sub": "General Science", "q": "किस रक्त समूह (Blood Group) को 'सर्वदाता' (Universal Donor) कहा जाता है?", "o": ["AB+", "O− (O Negative)", "A+", "B−"], "a": 1, "exp": "O− रक्त समूह में कोई एंटीजन (A, B, Rh) नहीं होता, इसलिए यह सर्वदाता है; AB+ सर्वग्राही है।"}, {"sub": "General Science", "q": "लेंस की क्षमता (Power of Lens) का SI मात्रक क्या है?", "o": ["मीटर", "डायोप्टर (Dioptre)", "हर्ट्ज़", "जूल"], "a": 1, "exp": "लेंस की क्षमता P = 1/f (मीटर में), जिसका SI मात्रक डायोप्टर (D) है।"}, {"sub": "General Science", "q": "इंसुलिन हार्मोन का स्राव शरीर के किस अंग से होता है?", "o": ["यकृत", "अग्न्याशय (Pancreas — बीटा कोशिकाएँ)", "गुर्दा", "थायरॉइड"], "a": 1, "exp": "अग्न्याशय की लैंगरहैंस द्वीपिकाओं की बीटा कोशिकाएँ इंसुलिन स्रावित करती हैं जो रक्त शर्करा नियंत्रित करता है।"}, {"sub": "Railway GK & GS", "q": "भारत में पहली यात्री रेलगाड़ी कब और किन दो स्टेशनों के बीच चली थी?", "o": ["16 अप्रैल 1853 — बम्बई से ठाणे (34 किमी)", "15 अगस्त 1854 — हावड़ा से हुगली", "1 अप्रैल 1852 — मद्रास से अर्कोनम", "26 जनवरी 1855 — दिल्ली से आगरा"], "a": 0, "exp": "लॉर्ड डलहौजी के कार्यकाल में 16 अप्रैल 1853 को बोरीबंदर (मुंबई) से ठाणे तक 34 किमी पहली ट्रेन चली।"}, {"sub": "Railway GK & GS", "q": "भारतीय रेलवे बोर्ड (Railway Board) की स्थापना किस वर्ष हुई थी?", "o": ["1853", "1905", "1924", "1950"], "a": 1, "exp": "लॉर्ड कर्जन के समय 1905 में भारतीय रेलवे बोर्ड का गठन हुआ; 1950 में भारतीय रेलवे का राष्ट्रीयकरण हुआ।"}, {"sub": "Railway GK & GS", "q": "भारत में ब्रॉड गेज (Broad Gauge) रेल पटरी के बीच की मानक दूरी कितनी होती है?", "o": ["1.000 मीटर", "1.676 मीटर (5 फीट 6 इंच)", "0.762 मीटर", "1.435 मीटर"], "a": 1, "exp": "ब्रॉड गेज = 1.676m, मीटर गेज = 1.000m, नैरो गेज = 0.762m / 0.610m, स्टैंडर्ड गेज (मेट्रो) = 1.435m।"}, {"sub": "Railway GK & GS", "q": "भारतीय रेलवे का मुख्यालय (Rail Bhavan) कहाँ स्थित है?", "o": ["मुंबई", "कोलकाता", "नई दिल्ली", "चेन्नई"], "a": 2, "exp": "भारतीय रेलवे का मुख्यालय नई दिल्ली स्थित रेल भवन में है; वर्तमान में कुल 19 रेलवे ज़ोन (मेट्रो सहित) हैं।"}, {"sub": "Railway GK & GS", "q": "विश्व का सबसे लंबा रेलवे प्लेटफॉर्म (1,507 मीटर) भारत के किस स्टेशन पर स्थित है?", "o": ["गोरखपुर (उ.प्र.)", "श्री सिद्धारूढ़ा स्वामीजी हुब्बल्ली जंक्शन (कर्नाटक)", "खड़गपुर (प. बंगाल)", "कोल्लम (केरल)"], "a": 1, "exp": "कर्नाटक के हुब्बल्ली जंक्शन का प्लेटफॉर्म नं. 1 (1,507 मीटर) विश्व का सबसे लंबा रेलवे प्लेटफॉर्म है।"}, {"sub": "Railway GK & GS", "q": "रेल बजट को किस वर्ष आम बजट (Union Budget) में विलय कर दिया गया?", "o": ["2014", "2017 (विवेक देबरॉय समिति)", "2019", "2021"], "a": 1, "exp": "1924 में एकवर्थ समिति से अलग हुए रेल बजट को 2017 में विवेक देबरॉय समिति की सिफारिश पर आम बजट में मिलाया गया।"}, {"sub": "Railway GK & GS", "q": "भारत की पहली सेमी-हाईस्पीड स्वदेशी ट्रेन 'वंदे भारत एक्सप्रेस' (Train-18) का निर्माण कहाँ हुआ?", "o": ["चित्तरंजन लोकोमोटिव वर्क्स", "इंटीग्रल कोच फैक्ट्री (ICF), पेरंबूर (चेन्नई)", "रेल कोच फैक्ट्री, कपूरथला", "मॉडर्न कोच फैक्ट्री, रायबरेली"], "a": 1, "exp": "ICF चेन्नई द्वारा निर्मित वंदे भारत एक्सप्रेस पहली बार 15 फरवरी 2019 को नई दिल्ली–वाराणसी के बीच चली।"}, {"sub": "Railway GK & GS", "q": "भारत की पहली अंडरवाटर (नदी के नीचे) मेट्रो सेवा किस शहर में शुरू हुई?", "o": ["मुंबई", "कोलकाता (हुगली नदी के नीचे)", "दिल्ली", "कोच्चि"], "a": 1, "exp": "कोलकाता मेट्रो का ईस्ट-वेस्ट कॉरिडोर (हावड़ा मैदान–एस्प्लेनेड) हुगली नदी के नीचे से गुजरने वाली पहली अंडरवाटर मेट्रो है।"}, {"sub": "Railway GK & GS", "q": "दक्षिण तटीय रेलवे (South Coast Railway — 18वाँ ज़ोन) का मुख्यालय कहाँ स्थित है?", "o": ["सिकंदराबाद", "विशाखापत्तनम (आंध्र प्रदेश)", "भुवनेश्वर", "विजयवाड़ा"], "a": 1, "exp": "दक्षिण तटीय रेलवे का मुख्यालय विशाखापत्तनम में है।"}, {"sub": "Railway GK & GS", "q": "कोंकण रेलवे किन राज्यों को जोड़ती है और इसका मुख्यालय कहाँ है?", "o": ["महाराष्ट्र, गोवा, कर्नाटक — मुख्यालय नवी मुंबई (बेलापुर)", "केरल, तमिलनाडु — कोच्चि", "गुजरात, राजस्थान — अहमदाबाद", "असम, बिहार — गुवाहाटी"], "a": 0, "exp": "कोंकण रेलवे रोहा (महाराष्ट्र) से मंगलुरु (कर्नाटक) तक 756 किमी लंबी है; मुख्यालय बेलापुर (नवी मुंबई) है।"}, {"sub": "Railway GK & GS", "q": "भारतीय संविधान के किस अनुच्छेद में 'वार्षिक वित्तीय विवरण' (बजट) का उल्लेख है?", "o": ["अनुच्छेद 110", "अनुच्छेद 112", "अनुच्छेद 280", "अनुच्छेद 324"], "a": 1, "exp": "अनुच्छेद 112 में वार्षिक वित्तीय विवरण, अनु. 110 में धन विधेयक और अनु. 280 में वित्त आयोग है।"}, {"sub": "Railway GK & GS", "q": "भारत की सबसे लंबी दूरी तय करने वाली ट्रेन कौन-सी है?", "o": ["हिमसागर एक्सप्रेस", "विवेक एक्सप्रेस (डिब्रूगढ़ से कन्याकुमारी — ~4,189 किमी)", "राजधानी एक्सप्रेस", "दुरंतो एक्सप्रेस"], "a": 1, "exp": "डिब्रूगढ़ (असम) से कन्याकुमारी (तमिलनाडु) चलने वाली विवेक एक्सप्रेस भारत की सबसे लंबी दूरी की ट्रेन है।"}, {"sub": "Railway Maths", "q": "एक 240 मीटर लंबी ट्रेन 72 किमी/घंटा की चाल से एक बिजली के खंभे को कितने सेकंड में पार करेगी?", "o": ["10 सेकंड", "12 सेकंड", "15 सेकंड", "18 सेकंड"], "a": 1, "exp": "चाल = 72 × (5/18) = 20 m/s → समय = दूरी / चाल = 240 / 20 = 12 सेकंड।"}, {"sub": "Railway Maths", "q": "यदि किसी वस्तु को ₹720 में बेचने पर 20% का लाभ होता है, तो उसका क्रय मूल्य (CP) क्या है?", "o": ["₹550", "₹600", "₹620", "₹640"], "a": 1, "exp": "CP = 720 × (100 / 120) = ₹600।"}, {"sub": "Railway Maths", "q": "₹5,000 पर 10% वार्षिक दर से 2 वर्ष का चक्रवृद्धि ब्याज (CI) और साधारण ब्याज (SI) का अंतर क्या होगा?", "o": ["₹25", "₹50", "₹75", "₹100"], "a": 1, "exp": "2 वर्ष का CI − SI = P × (R/100)² = 5000 × (10/100)² = 5000 × 0.01 = ₹50।"}, {"sub": "Railway Maths", "q": "A किसी कार्य को 12 दिन में और B उसी कार्य को 15 दिन में कर सकता है। दोनों मिलकर कितने दिन में करेंगे?", "o": ["6 दिन", "6⅔ दिन", "7 दिन", "8 दिन"], "a": 1, "exp": "कुल कार्य = LCM(12,15) = 60; क्षमता A=5, B=4 → समय = 60 / (5+4) = 60/9 = 6⅔ दिन।"}, {"sub": "Railway Maths", "q": "प्रथम 50 प्राकृत संख्याओं (1 से 50) का औसत क्या होगा?", "o": ["25", "25.5", "26", "24.5"], "a": 1, "exp": "प्रथम n प्राकृत संख्याओं का औसत = (n + 1) / 2 = (50 + 1) / 2 = 25.5।"}, {"sub": "Railway Maths", "q": "दो संख्याओं का HCF 12 और LCM 144 है। यदि एक संख्या 36 है, तो दूसरी संख्या क्या होगी?", "o": ["36", "48", "54", "60"], "a": 1, "exp": "दूसरी संख्या = (HCF × LCM) / पहली संख्या = (12 × 144) / 36 = 48।"}, {"sub": "Railway Maths", "q": "यदि x + 1/x = 5 हो, तो x² + 1/x² का मान क्या होगा?", "o": ["21", "23", "25", "27"], "a": 1, "exp": "x² + 1/x² = (x + 1/x)² − 2 = 5² − 2 = 25 − 2 = 23।"}, {"sub": "Railway Maths", "q": "एक आयत की लंबाई 20% बढ़ाई जाए और चौड़ाई 20% घटाई जाए, तो क्षेत्रफल में क्या परिवर्तन होगा?", "o": ["कोई परिवर्तन नहीं", "4% वृद्धि", "4% कमी", "2% कमी"], "a": 2, "exp": "सक्सेसिव सूत्र: +20 − 20 − (20×20)/100 = −4% (4% कमी)।"}, {"sub": "Railway Reasoning", "q": "श्रृंखला में अगला पद ज्ञात करें: 3, 7, 15, 31, 63, ?", "o": ["125", "127", "129", "131"], "a": 1, "exp": "पैटर्न: (पिछला पद × 2) + 1 → 63 × 2 + 1 = 127।"}, {"sub": "Railway Reasoning", "q": "यदि किसी कूट भाषा में TRAIN को USBJO लिखा जाता है, तो RAIL को क्या लिखा जाएगा?", "o": ["SBJM", "SBKM", "TCKN", "QZHJ"], "a": 0, "exp": "प्रत्येक अक्षर में +1: R→S, A→B, I→J, L→M = SBJM।"}, {"sub": "Railway Reasoning", "q": "कथन: सभी ट्रेनें इंजन हैं। कुछ इंजन इलेक्ट्रिक हैं। निष्कर्ष: (I) कुछ ट्रेनें इलेक्ट्रिक हैं। (II) कुछ इलेक्ट्रिक इंजन हैं।", "o": ["केवल निष्कर्ष I सही है", "केवल निष्कर्ष II सही है", "I और II दोनों सही हैं", "न तो I, न ही II"], "a": 1, "exp": "'कुछ इंजन इलेक्ट्रिक हैं' से 'कुछ इलेक्ट्रिक इंजन हैं' (II) निश्चित रूप से निकलता है; I निश्चित नहीं है।"}, {"sub": "Railway Reasoning", "q": "विषम संख्या युग्म चुनें: (4, 64), (5, 125), (6, 216), (7, 340)", "o": ["(4, 64)", "(5, 125)", "(6, 216)", "(7, 340)"], "a": 3, "exp": "पहली तीन जोड़ियाँ n³ हैं (4³=64, 5³=125, 6³=216), जबकि 7³ = 343 होता है (340 नहीं)।"}, {"sub": "Railway Reasoning", "q": "एक पंक्ति में राम बाएँ से 14वें और दाएँ से 18वें स्थान पर है। पंक्ति में कुल कितने छात्र हैं?", "o": ["30", "31", "32", "33"], "a": 1, "exp": "कुल छात्र = बायाँ + दायाँ − 1 = 14 + 18 − 1 = 31।"}, {"sub": "Railway Reasoning", "q": "राहुल उत्तर की ओर 5 किमी चला, फिर दाएँ मुड़कर 12 किमी चला। वह प्रारंभिक बिंदु से कितनी दूरी पर है?", "o": ["13 किमी", "15 किमी", "17 किमी", "10 किमी"], "a": 0, "exp": "पाइथागोरस प्रमेय: √(5² + 12²) = √(25 + 144) = √169 = 13 किमी।"}, {"sub": "Railway Reasoning", "q": "यदि '+' का अर्थ '×', '−' का अर्थ '÷', '×' का अर्थ '−' और '÷' का अर्थ '+' है, तो 18 − 3 + 4 ÷ 6 × 2 = ?", "o": ["26", "28", "30", "24"], "a": 1, "exp": "18 ÷ 3 × 4 + 6 − 2 = 6 × 4 + 6 − 2 = 24 + 6 − 2 = 28।"}, {"sub": "Railway Reasoning", "q": "दी गई श्रृंखला में अगला अक्षर-समूह क्या होगा: AZ, CX, EV, GT, ?", "o": ["IR", "HS", "JQ", "KP"], "a": 0, "exp": "पहला अक्षर +2 (A, C, E, G, I) और दूसरा अक्षर विपरीत युग्म (I ↔ R) → IR।"}];
+
+  let activePortal = 'ssc';
+  try { activePortal = localStorage.getItem(PORTAL_KEY) || 'ssc'; } catch(e) {}
+  let rwTab = 'home';
+  let rwExam = 'RRB NTPC';
+  let rwSubjTab = 'science';
+  let rwPyqSub = 'All';
+  const rwPyqAns = {};
+
+  // Railway CBT state
+  let rwCbt = null, rwCbtIdx = 0, rwCbtAns = {}, rwCbtSub = false, rwCbtTimer = null, rwCbtSecs = 0;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function getAdminRailwayTests() {
+    try {
+      const all = JSON.parse(localStorage.getItem('ssc_v163_pdf_topic_tests_v1') || '[]') || [];
+      return all.filter(t => t && (t.dest === 'railway' || String(t.subject || '').toLowerCase().includes('railway')));
+    } catch(e) { return []; }
+  }
+
+  function getRailwayPdfs() {
+    const out = [];
+    try {
+      const cloud = JSON.parse(localStorage.getItem('ssc_cloud_pdfs_cache_v1') || '[]') || [];
+      cloud.forEach(p => {
+        const txt = `${p.title||''} ${p.subject||''} ${p.category||''}`.toLowerCase();
+        if (txt.includes('rail') || txt.includes('rrb') || txt.includes('ntpc') || txt.includes('group') || txt.includes('science') || p.subject === 'Science' || p.subject === 'GS') {
+          out.push(p);
+        }
+      });
+    } catch(e) {}
+    try {
+      const autoE = JSON.parse(localStorage.getItem('ssc_v177_saved_eduquity_pdfs_v1') || '[]') || [];
+      autoE.forEach(p => {
+        if (String(p.title||'').includes('RRB') || String(p.subject||'').toLowerCase().includes('rail')) {
+          out.unshift({ ...p, isAutoEduquityPdf: true });
+        }
+      });
+    } catch(e) {}
+    return out;
+  }
+
+  // -------------------------------------------------------------------------
+  // DUAL PORTAL SWITCHER (SSC <-> RAILWAY — STRICT ISOLATION!)
+  // -------------------------------------------------------------------------
+  window.switchAppExamPortal = function(mode) {
+    activePortal = (mode === 'railway') ? 'railway' : 'ssc';
+    try { localStorage.setItem(PORTAL_KEY, activePortal); } catch(e) {}
+    const rwEl = document.getElementById('v178-railway-portal');
+    if (activePortal === 'railway') {
+      rwEl?.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      window.switchRwTab(rwTab);
+      if (typeof showToast === 'function') showToast('🚂 Railway RRB Portal ON — Ab sirf Railway pages dikhenge!');
+    } else {
+      rwEl?.classList.add('hidden');
+      document.body.style.overflow = '';
+      if (typeof showToast === 'function') showToast('🎓 SSC Vocab 3D Pro Mode ON!');
+    }
+  };
+
+  window.switchRwTab = function(tab) {
+    rwTab = tab || 'home';
+    document.querySelectorAll('.rw-nav-btn').forEach(b => {
+      const act = b.dataset.rwTab === rwTab;
+      b.className = act
+        ? 'rw-nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-black text-amber-300 bg-orange-500/20 border border-orange-400/50'
+        : 'rw-nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-300';
+    });
+    renderRwPage();
+  };
+
+  window.setRwExam = function(ex) { rwExam = ex; renderRwPage(); };
+  window.setRwSubjTab = function(st) { rwSubjTab = st; renderRwPage(); };
+  window.setRwPyqSub = function(s) { rwPyqSub = s; renderRwPage(); };
+
+  window.pickRwPyq = function(idx, oi) {
+    rwPyqAns[idx] = oi;
+    const q = RW_PYQS[idx];
+    if (q && typeof window.__v157LogAttempt === 'function') {
+      window.__v157LogAttempt({
+        subject: 'Railway (' + q.sub + ')',
+        chapter: q.sub,
+        q: q.q,
+        opts: q.o,
+        ansIdx: q.a,
+        pickedIdx: oi,
+        exp: q.exp,
+        isCorrect: oi === q.a
+      });
+    }
+    renderRwPage();
+  };
+
+  // -------------------------------------------------------------------------
+  // RAILWAY CBT TEST LAUNCHER (+1 / -0.33 Negative Marking!)
+  // -------------------------------------------------------------------------
+  window.startRwMockTest = function(kind) {
+    let pool = [];
+    let title = '🚂 RRB NTPC CBT-1 Speed Mock';
+    let mins = 25;
+    if (kind === 'science') { pool = RW_PYQS.filter(q => q.sub === 'General Science'); title = '🔬 RRB General Science Special (20 Qs)'; mins = 15; }
+    else if (kind === 'gk') { pool = RW_PYQS.filter(q => q.sub === 'Railway GK & GS'); title = '🌍 RRB Static GK & Indian Railways (12 Qs)'; mins = 10; }
+    else if (kind === 'math_reas') { pool = RW_PYQS.filter(q => q.sub === 'Railway Maths' || q.sub === 'Railway Reasoning'); title = '➗ RRB Maths + Reasoning Speed Test (16 Qs)'; mins = 15; }
+    else { pool = RW_PYQS.slice(); title = `🚂 ${rwExam} Full Mixed CBT Mock (${RW_PYQS.length} Qs)`; mins = 30; }
+
+    rwCbt = { id: 'rw_' + kind + '_' + Date.now(), title, mins, questions: pool };
+    rwCbtIdx = 0; rwCbtAns = {}; rwCbtSub = false; rwCbtSecs = mins * 60;
+    document.getElementById('v178-rw-cbt-title').textContent = title;
+    document.getElementById('v178-rw-submit-btn')?.classList.remove('hidden');
+    document.getElementById('v178-rw-cbt-modal')?.classList.remove('hidden');
+    if (rwCbtTimer) clearInterval(rwCbtTimer);
+    const tm = document.getElementById('v178-rw-cbt-timer');
+    const tick = () => {
+      if (rwCbtSub) return;
+      const m = String(Math.floor(rwCbtSecs / 60)).padStart(2, '0');
+      const s = String(rwCbtSecs % 60).padStart(2, '0');
+      if (tm) tm.textContent = `⏱ ${m}:${s}`;
+      if (rwCbtSecs > 0) rwCbtSecs--; else window.v178SubmitRwCbt();
+    };
+    tick();
+    rwCbtTimer = setInterval(tick, 1000);
+    renderRwCbtBody();
+  };
+
+  window.closeRwCbt = function() {
+    if (rwCbtTimer) { clearInterval(rwCbtTimer); rwCbtTimer = null; }
+    document.getElementById('v178-rw-cbt-modal')?.classList.add('hidden');
+  };
+
+  window.v178PickRwCbt = function(oi) { if (rwCbtSub) return; rwCbtAns[rwCbtIdx] = oi; renderRwCbtBody(); };
+  window.v178GoRwQ = function(i) { if (!rwCbt) return; rwCbtIdx = Math.max(0, Math.min(rwCbt.questions.length - 1, i)); renderRwCbtBody(); };
+
+  window.v178SubmitRwCbt = function() {
+    if (!rwCbt || rwCbtSub) return;
+    rwCbtSub = true;
+    if (rwCbtTimer) { clearInterval(rwCbtTimer); rwCbtTimer = null; }
+    document.getElementById('v178-rw-submit-btn')?.classList.add('hidden');
+    rwCbt.questions.forEach((q, i) => {
+      if (rwCbtAns[i] !== undefined && typeof window.__v157LogAttempt === 'function') {
+        window.__v157LogAttempt({
+          subject: 'Railway (' + q.sub + ')', chapter: q.sub, q: q.q, opts: q.o, ansIdx: q.a, pickedIdx: rwCbtAns[i], exp: q.exp, isCorrect: rwCbtAns[i] === q.a
+        });
+      }
+    });
+    renderRwCbtBody();
+  };
+
+  function renderRwCbtBody() {
+    const body = document.getElementById('v178-rw-cbt-body');
+    if (!body || !rwCbt) return;
+    const qs = rwCbt.questions;
+    const letters = ['A','B','C','D'];
+    if (rwCbtSub) {
+      let r = 0, w = 0, sk = 0;
+      qs.forEach((q, i) => { if (rwCbtAns[i] === undefined) sk++; else if (rwCbtAns[i] === q.a) r++; else w++; });
+      const marks = (r * 1 - w * 0.333).toFixed(2);
+      const acc = (r + w) ? Math.round((r / (r + w)) * 100) : 0;
+      body.innerHTML = `
+        <div class="p-5 rounded-3xl bg-gradient-to-br from-[#240F03] via-slate-900 to-emerald-950 border-2 border-amber-400/60 text-center space-y-2.5">
+          <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black">🚂 RRB CBT SCORECARD (+1 / -1/3)</span>
+          <div class="text-3xl font-black text-white">${marks} <span class="text-base text-slate-300">/ ${qs.length}</span></div>
+          <div class="grid grid-cols-4 gap-2 max-w-md mx-auto text-xs font-black">
+            <div class="p-2 rounded-xl bg-emerald-500/20 text-emerald-300">✓ ${r}<div class="text-[10px] text-slate-300">Right</div></div>
+            <div class="p-2 rounded-xl bg-rose-500/20 text-rose-300">✕ ${w}<div class="text-[10px] text-slate-300">Wrong</div></div>
+            <div class="p-2 rounded-xl bg-slate-800 text-slate-200">— ${sk}<div class="text-[10px] text-slate-400">Skip</div></div>
+            <div class="p-2 rounded-xl bg-cyan-500/20 text-cyan-300">${acc}%<div class="text-[10px] text-slate-300">Acc</div></div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          ${qs.map((q, qi) => `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-white/15 space-y-2">
+              <div class="text-sm font-black text-white">Q${qi+1}. ${esc(q.q)}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                ${q.o.map((o, oi) => `<div class="px-3 py-1.5 rounded-xl border ${oi===q.a?'bg-emerald-500/25 border-emerald-400 text-emerald-100 font-black':(oi===rwCbtAns[qi]?'bg-rose-500/25 border-rose-400 text-rose-100':'bg-slate-950 border-white/10 text-slate-300')}"><b>(${letters[oi]})</b> ${esc(o)}</div>`).join('')}
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-xs text-emerald-200">💡 ${esc(q.exp)}</div>
+            </div>`).join('')}
+        </div>`;
+      return;
+    }
+    const q = qs[rwCbtIdx];
+    const ch = rwCbtAns[rwCbtIdx];
+    body.innerHTML = `
+      <div class="flex items-center justify-between px-3 py-2 rounded-2xl bg-slate-900 border border-orange-400/35 text-xs font-black">
+        <span class="text-amber-300">Q ${rwCbtIdx + 1} / ${qs.length} • ${esc(q.sub)}</span>
+        <span class="text-emerald-300">+1.00 / <span class="text-rose-300">-0.33</span></span>
+      </div>
+      <div class="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-white/15 space-y-3.5">
+        <div class="text-base sm:text-lg font-black text-white leading-relaxed">${esc(q.q)}</div>
+        <div class="space-y-2">
+          ${q.o.map((o, oi) => `<button type="button" onclick="window.v178PickRwCbt(${oi})" class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-center gap-3 ${ch===oi?'bg-orange-500/25 border-orange-400 text-white':'bg-slate-950 border-white/15 text-slate-100'}"><span class="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-black ${ch===oi?'border-orange-400 bg-orange-500 text-slate-950':'border-slate-500'}">${letters[oi]}</span><span class="text-sm font-bold">${esc(o)}</span></button>`).join('')}
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="window.v178GoRwQ(${rwCbtIdx - 1})" ${rwCbtIdx===0?'disabled':''} class="px-4 py-2.5 rounded-xl bg-slate-800 disabled:opacity-40 text-xs font-black">‹ Prev</button>
+        <button type="button" onclick="${rwCbtIdx < qs.length - 1 ? `window.v178GoRwQ(${rwCbtIdx + 1})` : 'window.v178SubmitRwCbt()'}" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 text-xs font-black shadow">${rwCbtIdx < qs.length - 1 ? 'Save & Next ›' : 'Submit Test ✓'}</button>
+      </div>`;
+  }
+
+  // -------------------------------------------------------------------------
+  // RENDER 5 DEDICATED RAILWAY PAGES (Home, Subject, PYQ, Test, PDFs)
+  // -------------------------------------------------------------------------
+  function renderRwPage() {
+    const box = document.getElementById('v178-rw-main');
+    if (!box) return;
+
+    if (rwTab === 'home') {
+      const exams = ['RRB NTPC', 'RRB Group-D', 'RRB ALP/Tech', 'RPF SI/Const', 'RRB JE'];
+      const admRw = getAdminRailwayTests();
+      box.innerHTML = `
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${exams.map(e => `<button type="button" onclick="window.setRwExam('${e}')" class="px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap border transition ${rwExam===e?'bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 border-amber-300 shadow':'bg-slate-900 text-slate-300 border-white/10'}">🚂 ${e}</button>`).join('')}
+        </div>
+
+        <div class="rounded-3xl p-5 bg-gradient-to-br from-[#2B1203] via-slate-900 to-[#0B1F3A] border-2 border-orange-400/60 shadow-2xl space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full bg-orange-400 text-slate-950 text-[10px] font-black uppercase">🚂 ${esc(rwExam)} 2026 TARGET MODE</span>
+              <h2 class="text-lg sm:text-2xl font-black text-white mt-1">Railway RRB Complete Preparation Hub</h2>
+              <p class="text-xs text-orange-100/90">General Science (NCERT 9th–10th) • Maths • Reasoning • Railway GK &amp; CBT Mocks (+1 / −1/3)</p>
+            </div>
+            <button type="button" onclick="window.startRwMockTest('full')" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs sm:text-sm font-black shadow-xl active:scale-95 transition">▶ Start ${esc(rwExam)} Mock</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            <button type="button" onclick="window.switchRwTab('subject')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-orange-400/35 text-left"><div class="text-lg">🔬</div><div class="text-xs font-black text-white mt-1">General Science</div><div class="text-[10px] text-amber-300">Physics, Chem, Bio</div></button>
+            <button type="button" onclick="window.switchRwTab('pyq')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-cyan-400/35 text-left"><div class="text-lg">🏛️</div><div class="text-xs font-black text-white mt-1">RRB PYQ Bank</div><div class="text-[10px] text-cyan-300">${RW_PYQS.length}+ Solved PYQs</div></button>
+            <button type="button" onclick="window.switchRwTab('test')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-emerald-400/35 text-left"><div class="text-lg">📝</div><div class="text-xs font-black text-white mt-1">CBT Tests</div><div class="text-[10px] text-emerald-300">+1 / −0.33 Pattern</div></button>
+            <button type="button" onclick="window.switchRwTab('pdfs')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-violet-400/35 text-left"><div class="text-lg">📂</div><div class="text-xs font-black text-white mt-1">Railway PDFs</div><div class="text-[10px] text-violet-300">Notes &amp; Solutions</div></button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="window.openV157Mistakes && window.openV157Mistakes('All')" class="p-3 rounded-2xl bg-rose-950/70 border border-rose-400/45 text-left"><div class="text-lg">📕</div><div class="text-xs font-black text-white mt-1">Mistake Book</div><div class="text-[10px] text-rose-200">Wrong Qs Revise</div></button>
+          <button type="button" onclick="window.openV157Analytics && window.openV157Analytics()" class="p-3 rounded-2xl bg-cyan-950/70 border border-cyan-400/45 text-left"><div class="text-lg">📊</div><div class="text-xs font-black text-white mt-1">Analytics</div><div class="text-[10px] text-cyan-200">Accuracy &amp; Weak</div></button>
+          <button type="button" onclick="window.openV157CurrentAffairs && window.openV157CurrentAffairs('daily')" class="p-3 rounded-2xl bg-emerald-950/70 border border-emerald-400/45 text-left"><div class="text-lg">📰</div><div class="text-xs font-black text-white mt-1">Hindi Daily CA</div><div class="text-[10px] text-emerald-200">6 AM Auto-Update</div></button>
+        </div>
+
+        ${admRw.length ? `
+        <div class="rounded-3xl p-4 bg-slate-900 border-2 border-emerald-400/60 space-y-2.5">
+          <div class="text-xs font-black text-emerald-300">🔥 Admin Uploaded Live Railway Tests (${admRw.length})</div>
+          ${admRw.map(t => `<div class="p-3 rounded-2xl bg-slate-950 border border-white/15 flex items-center justify-between gap-2"><div><div class="text-xs font-black text-white">${esc(t.title)}</div><div class="text-[10px] text-slate-400">${t.questions.length} Qs • ⏱ ${t.mins}m</div></div><button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-black">▶ Start</button></div>`).join('')}
+        </div>` : ''}
+      `;
+    } else if (rwTab === 'subject') {
+      const tabs = [['science','🔬 General Science'],['gk','🌍 Railway GK & 3D PPT'],['maths','➗ Railway Maths'],['reasoning','🧠 Reasoning']];
+      let content = '';
+      if (rwSubjTab === 'science') {
+        content = `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="p-4 rounded-2xl bg-slate-900 border border-cyan-400/40 space-y-2">
+              <div class="text-sm font-black text-cyan-300">⚡ Physics (भौतिकी — NCERT)</div>
+              <ul class="text-xs text-slate-200 space-y-1.5">
+                <li>• <b>SI मात्रक:</b> बल=न्यूटन, कार्य/ऊर्जा=जूल, शक्ति=वाट, दाब=पास्कल, धारा=एम्पियर, प्रतिरोध=ओम, लेंस=डायोप्टर।</li>
+                <li>• <b>दर्पण व लेंस:</b> हेडलाइट/दाढ़ी = अवतल दर्पण; साइड मिरर = उत्तल दर्पण; निकट दृष्टिदोष = अवतल लेंस; दूर दृष्टिदोष = उत्तल लेंस।</li>
+                <li>• <b>गति व प्रकाश:</b> V = IR, F = ma, प्रकाश वेग = 3×10⁸ m/s, ध्वनि निर्वात में शून्य।</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-900 border border-amber-400/40 space-y-2">
+              <div class="text-sm font-black text-amber-300">🧪 Chemistry (रसायन विज्ञान)</div>
+              <ul class="text-xs text-slate-200 space-y-1.5">
+                <li>• <b>प्रमुख सूत्र:</b> बेकिंग सोडा = NaHCO₃, धोने का सोडा = Na₂CO₃·10H₂O, ब्लीचिंग पाउडर = CaOCl₂, प्लास्टर ऑफ पेरिस = CaSO₄·½H₂O।</li>
+                <li>• <b>pH मान:</b> जठर रस 1.2, नींबू 2.2, शुद्ध जल 7.0, रक्त 7.4, मिल्क ऑफ मैग्नीशिया 10.5।</li>
+                <li>• <b>धातु/अधातु:</b> द्रव धातु = पारा (Hg), द्रव अधातु = ब्रोमीन (Br), सबसे हल्की धातु = लिथियम।</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-900 border border-emerald-400/40 space-y-2">
+              <div class="text-sm font-black text-emerald-300">🧬 Biology (जीव विज्ञान)</div>
+              <ul class="text-xs text-slate-200 space-y-1.5">
+                <li>• <b>कोशिका:</b> पावर हाउस = माइटोकॉन्ड्रिया, प्रोटीन फैक्ट्री = राइबोसोम, आत्महत्या की थैली = लाइसोसोम।</li>
+                <li>• <b>विटामिन रोग:</b> A=रतौंधी, B1=बेरी-बेरी, C=स्कर्वी, D=रिकेट्स, K=रक्त का थक्का न जमना।</li>
+                <li>• <b>मानव शरीर:</b> सबसे बड़ी ग्रंथि = यकृत, सर्वदाता = O−, सर्वग्राही = AB+, हृदय कक्ष = 4।</li>
+              </ul>
+            </div>
+          </div>
+          <button type="button" onclick="window.startRwMockTest('science')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg">🔬 Practice 20 RRB General Science PYQs Now →</button>`;
+      } else if (rwSubjTab === 'gk') {
+        content = `
+          <div class="p-4 rounded-2xl bg-slate-900 border border-orange-400/45 space-y-2">
+            <div class="text-sm font-black text-amber-300">🚂 भारतीय रेलवे विशेष स्टैटिक GK कैप्सूल</div>
+            <ul class="text-xs text-slate-200 space-y-1.5">
+              <li>• <b>पहली ट्रेन:</b> 16 अप्रैल 1853 (मुंबई से ठाणे, 34 किमी — लॉर्ड डलहौजी)।</li>
+              <li>• <b>रेलवे बोर्ड:</b> 1905 (लॉर्ड कर्जन); राष्ट्रीयकरण: 1950; मुख्यालय: नई दिल्ली (रेल भवन)।</li>
+              <li>• <b>गेज:</b> ब्रॉड गेज = 1.676m, मीटर गेज = 1.000m, नैरो गेज = 0.762m, मेट्रो स्टैंडर्ड गेज = 1.435m।</li>
+              <li>• <b>सबसे लंबा प्लेटफॉर्म:</b> हुब्बल्ली जंक्शन, कर्नाटक (1,507 मी); <b>सबसे लंबी ट्रेन दूरी:</b> विवेक एक्सप्रेस (डिब्रूगढ़–कन्याकुमारी)।</li>
+              <li>• <b>वंदे भारत:</b> ICF चेन्नई में निर्मित; <b>पहली अंडरवाटर मेट्रो:</b> कोलकाता (हुगली नदी के नीचे)।</li>
+            </ul>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" onclick="window.openGsPpt100 && window.openGsPpt100(0, true, 'geography')" class="p-4 rounded-2xl bg-gradient-to-r from-emerald-950 to-cyan-950 border-2 border-emerald-400/60 text-left space-y-1"><div class="text-sm font-black text-emerald-300">🌍 Geography Full 3D PPT (1,284 Slides)</div><div class="text-xs text-slate-200">25 Chapters • 77 Maps • 675 Clickable MCQs →</div></button>
+            <button type="button" onclick="window.openGsPpt100 && window.openGsPpt100(0, true, 'economics')" class="p-4 rounded-2xl bg-gradient-to-r from-indigo-950 to-amber-950 border-2 border-amber-400/60 text-left space-y-1"><div class="text-sm font-black text-amber-300">💰 Economics Full 3D PPT (241 Slides)</div><div class="text-xs text-slate-200">15 Chapters • 10 Diagrams • 120 Clickable MCQs →</div></button>
+          </div>`;
+      } else if (rwSubjTab === 'maths') {
+        content = `
+          <div class="p-4 rounded-2xl bg-slate-900 border border-amber-400/45 space-y-2">
+            <div class="text-sm font-black text-amber-300">➗ Railway Maths Superfast Formula Vault</div>
+            <ul class="text-xs text-slate-200 space-y-1.5">
+              <li>• <b>ट्रेन व चाल:</b> km/h → m/s (× 5/18); m/s → km/h (× 18/5); सापेक्ष चाल: विपरीत दिशा में जुड़ती, समान दिशा में घटती है।</li>
+              <li>• <b>CI − SI (2 वर्ष):</b> P × (R/100)² | <b>3 वर्ष:</b> P(R/100)² × (300+R)/100।</li>
+              <li>• <b>औसत:</b> प्रथम n प्राकृत संख्याएँ = (n+1)/2 | <b>HCF × LCM = पहली संख्या × दूसरी संख्या</b>।</li>
+              <li>• <b>बीजगणित:</b> यदि x + 1/x = k → x² + 1/x² = k² − 2, x³ + 1/x³ = k³ − 3k।</li>
+            </ul>
+          </div>
+          <button type="button" onclick="window.startRwMockTest('math_reas')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs sm:text-sm font-black shadow-lg">➗ Practice Railway Maths &amp; Reasoning Speed Test →</button>`;
+      } else {
+        content = `
+          <div class="p-4 rounded-2xl bg-slate-900 border border-violet-400/45 space-y-2">
+            <div class="text-sm font-black text-violet-300">🧠 Railway Reasoning High-Scoring Topics</div>
+            <ul class="text-xs text-slate-200 space-y-1.5">
+              <li>• <b>रैंकिंग सूत्र:</b> कुल व्यक्ति = (बायाँ + दायाँ) − 1।</li>
+              <li>• <b>दिशा दूरी:</b> समकोण दूरी = √(लंब² + आधार²); प्रमुख ट्रिपलेट्स: (3,4,5), (5,12,13), (8,15,17), (7,24,25)।</li>
+              <li>• <b>कथन-निष्कर्ष व Syllogism:</b> हमेशा वेन आरेख (Venn Diagram) बनाकर 100% निश्चित निष्कर्ष ही चुनें।</li>
+              <li>• <b>कोडिंग-डिकोडिंग:</b> EJOTY (5,10,15,20,25) व विपरीत अक्षर युग्म (AZ, BY, CX, DW, EV, FU...) पक्के रखें।</li>
+            </ul>
+          </div>
+          <button type="button" onclick="window.startRwMockTest('math_reas')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-violet-400 to-fuchsia-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg">🧠 Practice Railway Reasoning &amp; Maths Test →</button>`;
+      }
+      box.innerHTML = `
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${tabs.map(([k, lbl]) => `<button type="button" onclick="window.setRwSubjTab('${k}')" class="px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap border ${rwSubjTab===k?'bg-orange-400 text-slate-950 border-orange-300':'bg-slate-900 text-slate-300 border-white/10'}">${lbl}</button>`).join('')}
+        </div>
+        ${content}`;
+    } else if (rwTab === 'pyq') {
+      const subs = ['All', 'General Science', 'Railway GK & GS', 'Railway Maths', 'Railway Reasoning'];
+      const filt = RW_PYQS.map((q, idx) => ({ ...q, _idx: idx })).filter(q => rwPyqSub === 'All' || q.sub === rwPyqSub);
+      const letters = ['A','B','C','D'];
+      box.innerHTML = `
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${subs.map(s => `<button type="button" onclick="window.setRwPyqSub('${s}')" class="px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap border ${rwPyqSub===s?'bg-amber-400 text-slate-950 border-amber-300':'bg-slate-900 text-slate-300 border-white/10'}">${s}</button>`).join('')}
+        </div>
+        <div class="space-y-3">
+          ${filt.map((q, ni) => {
+            const picked = rwPyqAns[q._idx];
+            const done = picked !== undefined;
+            return `<div class="p-4 rounded-2xl bg-slate-900 border border-orange-400/30 space-y-2.5">
+              <div class="flex items-center justify-between text-[10px] font-black">
+                <span class="px-2 py-0.5 rounded bg-orange-500/20 text-orange-300">PYQ #${ni+1} • ${esc(q.sub)}</span>
+                <span class="text-slate-400">RRB NTPC / Group-D / ALP</span>
+              </div>
+              <div class="text-sm sm:text-base font-black text-white leading-snug">${esc(q.q)}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${q.o.map((o, oi) => {
+                  let cls = 'bg-white/5 hover:bg-white/15 border-white/15 text-white';
+                  if (done) {
+                    if (oi === q.a) cls = 'bg-emerald-500/30 border-emerald-400 text-emerald-100 font-black';
+                    else if (oi === picked) cls = 'bg-rose-500/30 border-rose-400 text-rose-100';
+                    else cls = 'bg-white/5 border-white/10 text-slate-400';
+                  }
+                  return `<button type="button" onclick="window.pickRwPyq(${q._idx}, ${oi})" class="text-left px-3 py-2 rounded-xl border text-xs sm:text-sm transition flex items-center gap-2 ${cls}"><span class="w-6 h-6 rounded-lg bg-slate-800 text-amber-300 font-black flex items-center justify-center shrink-0 text-xs">${letters[oi]}</span><span>${esc(o)}</span></button>`;
+                }).join('')}
+              </div>
+              ${done ? `<div class="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/60 text-xs font-bold text-emerald-100">✅ उत्तर: (${letters[q.a]}) ${esc(q.o[q.a])}<div class="mt-1 font-normal text-emerald-200">💡 ${esc(q.exp)}</div></div>` : ''}
+            </div>`;
+          }).join('')}
+        </div>`;
+    } else if (rwTab === 'test') {
+      const admRw = getAdminRailwayTests();
+      box.innerHTML = `
+        <div class="p-4 rounded-3xl bg-gradient-to-r from-[#2B1203] via-slate-900 to-indigo-950 border border-orange-400/50 space-y-1">
+          <div class="text-xs font-black text-amber-300 uppercase">🚂 RRB CBT EXAM ARENA (+1.00 / −0.33 Negative Marking)</div>
+          <h3 class="text-base sm:text-xl font-black text-white">Railway CBT Mock &amp; Speed Tests</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-4 rounded-2xl bg-slate-900 border border-orange-400/45 space-y-2.5">
+            <div class="text-sm font-black text-white">🚂 ${esc(rwExam)} Full Mixed CBT Mock</div>
+            <p class="text-xs text-slate-300">${RW_PYQS.length} Mixed Questions (Science + GK + Maths + Reasoning) • 30 Min • +1 / −1/3</p>
+            <button type="button" onclick="window.startRwMockTest('full')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 text-xs font-black shadow">▶ Start Full RRB Mock</button>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900 border border-cyan-400/45 space-y-2.5">
+            <div class="text-sm font-black text-white">🔬 RRB General Science Speed Test</div>
+            <p class="text-xs text-slate-300">20 High-Yield Physics, Chemistry &amp; Biology PYQs • 15 Min • +1 / −1/3</p>
+            <button type="button" onclick="window.startRwMockTest('science')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 text-xs font-black shadow">▶ Start Science Test</button>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900 border border-emerald-400/45 space-y-2.5">
+            <div class="text-sm font-black text-white">🌍 Indian Railways &amp; Static GK Test</div>
+            <p class="text-xs text-slate-300">12 Railway Zones, Gauges, Budget &amp; Static GK PYQs • 10 Min</p>
+            <button type="button" onclick="window.startRwMockTest('gk')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 text-xs font-black shadow">▶ Start Railway GK Test</button>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900 border border-violet-400/45 space-y-2.5">
+            <div class="text-sm font-black text-white">➗ RRB Maths &amp; Reasoning Speed Test</div>
+            <p class="text-xs text-slate-300">16 Train, CI/SI, Time-Work, Series &amp; Syllogism PYQs • 15 Min</p>
+            <button type="button" onclick="window.startRwMockTest('math_reas')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-400 to-fuchsia-400 text-slate-950 text-xs font-black shadow">▶ Start Maths + Reas Test</button>
+          </div>
+        </div>
+        ${admRw.length ? `<div class="space-y-2"><div class="text-xs font-black text-emerald-300">📁 Admin Uploaded Railway PDF Tests</div>${admRw.map(t => `<div class="p-3 rounded-2xl bg-slate-900 border border-emerald-400/40 flex items-center justify-between gap-2"><div><div class="text-xs font-black text-white">${esc(t.title)}</div><div class="text-[10px] text-slate-400">${t.questions.length} Qs • ⏱ ${t.mins}m</div></div><button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-black">▶ Start</button></div>`).join('')}</div>` : ''}`;
+    } else {
+      // Railway Dedicated PDFs Tab
+      const rPdfs = getRailwayPdfs();
+      box.innerHTML = `
+        <div class="p-4 rounded-3xl bg-gradient-to-r from-[#2B1203] via-slate-900 to-cyan-950 border border-orange-400/50 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-black text-amber-300">📂 RAILWAY RRB STUDY PDFs &amp; NOTES</div>
+            <div class="text-[11px] text-slate-300">General Science, Railway GK &amp; Submitted Test Solution PDFs</div>
+          </div>
+          <button type="button" onclick="document.getElementById('mob-nav-pdf-btn')?.click()" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-cyan-400/50 text-cyan-200 text-xs font-black shrink-0">📂 All PDFs</button>
+        </div>
+        ${rPdfs.length ? `<div class="space-y-2.5">${rPdfs.map(p => `
+          <div class="p-3.5 rounded-2xl bg-slate-900 border border-orange-400/35 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-black text-white truncate">📄 ${esc(p.title)}</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">${esc(p.subject || 'Railway')} • ${esc(p.category || 'Notes')} • ${esc(p.dateStr || '')}</div>
+            </div>
+            <button type="button" onclick="document.getElementById('mob-nav-pdf-btn')?.click()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 text-xs font-black shrink-0">👁️ Open</button>
+          </div>`).join('')}</div>` : '<div class="p-8 rounded-3xl bg-slate-900 border border-white/10 text-center space-y-2"><div class="text-4xl">📂</div><div class="text-sm font-black text-white">Railway PDF Folder Ready!</div><div class="text-xs text-slate-300">Admin Panel se Science / GS / Railway PDFs upload karein, woh sab yahan automatically dikh jayenge.</div></div>'}`;
+    }
+  }
+
+  // Auto-restore last selected portal (if student was in Railway mode, stay in Railway mode — ZERO SSC flash!)
+  if (activePortal === 'railway') {
+    setTimeout(() => window.switchAppExamPortal('railway'), 50);
+  }
+})();
+</script>
+<!-- V178_RAILWAY_PORTAL_END -->
 
 </body>
 </html>
