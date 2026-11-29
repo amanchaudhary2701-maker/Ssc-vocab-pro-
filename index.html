@@ -760,7 +760,8 @@
   body.railway-mode #view-test > *:not(#v184-rw-test-view) {
     display: none !important;
   }
-  body.railway-mode #v183-rw-home-live-banner,
+  body.railway-mode #v183-rw-home-live-banner { display: none !important; }
+  body.railway-mode #v184-rw-home-admin-tests,
   body.railway-mode #v184-rw-subject-view,
   body.railway-mode #v184-rw-pyq-view,
   body.railway-mode #v184-rw-test-view {
@@ -1224,7 +1225,7 @@
               <span class="text-2xl leading-none">🎓</span>
             </div>
             <div class="min-w-0 space-y-0.5">
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-cyan-400/20 border border-cyan-300/50 text-cyan-300 text-[10px] font-black tracking-wider uppercase">⚡ SSC Testbook-Style Prep Hub</span>
+              <span id="kgs-prep-hub-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-400/20 border border-cyan-300/50 text-cyan-300 text-[10px] font-black tracking-wider uppercase">⚡ SSC Testbook-Style Prep Hub</span>
               <h2 id="kgs-greet-name" class="text-xl sm:text-2xl font-black text-white truncate">Namaste, SSC Aspirant 👋</h2>
               <p id="kgs-greet-meta" class="text-xs sm:text-sm text-blue-100 font-semibold">Target: SSC CGL • 9,291+ Words &amp; 467 PYQs</p>
             </div>
@@ -3683,7 +3684,7 @@
       if (typeof firebase !== 'undefined') {
         fbApp = firebase.apps && firebase.apps.length ? firebase.apps[0] : firebase.initializeApp(FIREBASE_CONFIG);
         fbAuth = firebase.auth ? firebase.auth() : null;
-        fbDb = firebase.firestore ? firebase.firestore() : null;
+        fbDb = firebase.firestore ? firebase.firestore() : null; window.fbDb = fbDb;
         if (fbDb && typeof fbDb.settings === 'function') {
           try { fbDb.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch(_) {}
         }
@@ -10877,7 +10878,7 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
       const gName = document.getElementById('kgs-greet-name');
       const gMeta = document.getElementById('kgs-greet-meta');
       if (gName) gName.textContent = `Namaste, ${u && u.name ? u.name.split(' ')[0] : 'SSC Aspirant'} 👋`;
-      if (gMeta) gMeta.textContent = `Target: ${(u && u.exam) || 'SSC CGL'} • ${(state.learnedIds || []).length} Words Mastered`;
+      if (gMeta && !document.body.classList.contains('railway-mode')) gMeta.textContent = `Target: ${(u && u.exam) || 'SSC CGL'} • ${(state.learnedIds || []).length} Words Mastered`;
 
       const today = typeof getTodayActivity === 'function' ? getTodayActivity() : { words: 0 };
       const tPill = document.getElementById('kgs-today-pill');
@@ -14671,7 +14672,10 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
         if (stuList) {
           const q = (document.getElementById('stu-pdf-search')?.value || '').trim().toLowerCase();
           const _isRwStu = document.body.classList.contains('railway-mode');
-          const _autoLivePdfs = _isRwStu ? [] : getAutoLiveTestPdfItems();
+          const _rawAutoPdfs = getAutoLiveTestPdfItems();
+          const _autoLivePdfs = _isRwStu
+            ? _rawAutoPdfs.filter(p => p.isAutoEduquityPdf && p.portal === 'railway')
+            : _rawAutoPdfs.filter(p => !p.isAutoEduquityPdf || p.portal !== 'railway');
           const _portalStuPdfs = _pdfItems.filter(p => _isRwStu ? (p.portal === 'railway') : (p.portal !== 'railway'));
           const _combinedStuPdfs = [..._autoLivePdfs, ..._portalStuPdfs];
           const filtered = _combinedStuPdfs.filter(p => {
@@ -14683,7 +14687,7 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
             return true;
           });
           if (!filtered.length) {
-            stuList.innerHTML = '<div class="p-6 rounded-2xl bg-slate-900/80 border border-white/10 text-center space-y-1"><p class="text-sm font-extrabold text-slate-200">📂 Is folder me abhi koi PDF nahi hai</p><p class="text-xs text-slate-400">Jaise hi Admin naya PDF upload karenge, yahan automatically dikh jayega!</p></div>';
+            stuList.innerHTML = '<div class="p-6 rounded-2xl bg-slate-900/80 border border-white/10 text-center space-y-1"><p class="text-sm font-extrabold text-slate-200">📂 Is folder me abhi koi PDF nahi hai</p><p class="text-xs text-slate-400">Naye PDFs jald hi yahan available honge!</p></div>';
           } else {
             stuList.innerHTML = filtered.map(p => `
               <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-cyan-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-cyan-400/55 transition">
@@ -15377,7 +15381,7 @@ document.getElementById('auth-logout-btn')?.addEventListener('click', () => {
             }
           }
           const metaEl = document.getElementById('kgs-greet-meta');
-          if (metaEl) metaEl.textContent = `Target: ${exam} • 9,291+ Words & 467 PYQs`;
+          if (metaEl) metaEl.textContent = document.body.classList.contains('railway-mode') ? `Target: ${exam} • Science, Maths, Reas & GK` : `Target: ${exam} • 9,291+ Words & 467 PYQs`;
           if (typeof showToast === 'function') showToast(`🎯 Active Exam set to ${exam}`);
         } catch (err) {}
       });
@@ -23773,8 +23777,9 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
 
   async function syncCaToFirestore() {
     try {
-      if (typeof fbDb !== 'undefined' && fbDb) {
-        await fbDb.collection('ssc_config').doc('current_affairs').set({
+      const _caDb = window.fbDb || (typeof fbDb !== 'undefined' ? fbDb : null);
+      if (_caDb) {
+        await _caDb.collection('ssc_config').doc('current_affairs').set({
           oneliners: customCa.oneliners || [],
           mcqs: customCa.mcqs || [],
           updatedAt: Date.now()
@@ -23942,8 +23947,9 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
 
   // Live Firestore real-time listener for Admin-published Current Affairs!
   try {
-    if (typeof fbDb !== 'undefined' && fbDb) {
-      fbDb.collection('ssc_config').doc('current_affairs').onSnapshot(doc => {
+    const _caDb2 = window.fbDb || (typeof fbDb !== 'undefined' ? fbDb : null);
+    if (_caDb2) {
+      _caDb2.collection('ssc_config').doc('current_affairs').onSnapshot(doc => {
         if (doc.exists && doc.data()) {
           const d = doc.data();
           if (Array.isArray(d.oneliners) || Array.isArray(d.mcqs)) {
@@ -24057,6 +24063,7 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
   window.getAutoSavedEduquityPdfs = function() {
     return savedEduPdfs.map(p => ({
       id: p.id,
+      portal: p.portal || 'ssc',
       isAutoEduquityPdf: true,
       title: p.title,
       subject: p.pdfSubject || 'GS',
@@ -24183,13 +24190,110 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
     renderSectionHosts();
   }
 
-  async function syncTestsToCloud() {
+  const V186_FS_CFG_BASE = 'https://firestore.googleapis.com/v1/projects/ssc-pro-6ca83/databases/(default)/documents/ssc_config';
+  const V186_FS_API_KEY  = 'AIzaSyBs_w5tmFnNc-fygZ-t5wdS_C7KtsVie7k';
+
+  function getGlobalFbDb() {
     try {
-      if (typeof fbDb !== 'undefined' && fbDb) {
-        await fbDb.collection('ssc_config').doc('pdf_topic_tests').set({
-          items: testsList,
-          updatedAt: Date.now()
-        }, { merge: true });
+      if (window.fbDb) return window.fbDb;
+      if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length && firebase.firestore) {
+        window.fbDb = firebase.firestore();
+        return window.fbDb;
+      }
+    } catch(e) {}
+    return null;
+  }
+
+  async function fsRestPutJsonDoc(docId, jsonStr) {
+    const url = `${V186_FS_CFG_BASE}/${encodeURIComponent(docId)}?key=${encodeURIComponent(V186_FS_API_KEY)}`;
+    const body = {
+      fields: {
+        payloadJson: { stringValue: String(jsonStr || '') },
+        updatedAt:   { integerValue: String(Date.now()) }
+      }
+    };
+    const r = await fetch(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    return r.ok;
+  }
+
+  async function fsRestGetJsonDoc(docId) {
+    try {
+      const url = `${V186_FS_CFG_BASE}/${encodeURIComponent(docId)}?key=${encodeURIComponent(V186_FS_API_KEY)}&t=${Date.now()}`;
+      const r = await fetch(url);
+      if (!r.ok) return null;
+      const d = await r.json();
+      const s = d && d.fields && d.fields.payloadJson && d.fields.payloadJson.stringValue;
+      return s ? JSON.parse(s) : null;
+    } catch(e) { return null; }
+  }
+
+  async function fsRestDelDoc(docId) {
+    try {
+      const url = `${V186_FS_CFG_BASE}/${encodeURIComponent(docId)}?key=${encodeURIComponent(V186_FS_API_KEY)}`;
+      await fetch(url, { method: 'DELETE' });
+    } catch(e) {}
+  }
+
+  async function syncTestsToCloud(deletedId) {
+    let anyOk = false;
+    try {
+      if (deletedId) {
+        await fsRestDelDoc('pt_doc_' + deletedId);
+        const db = getGlobalFbDb();
+        if (db) { try { await db.collection('ssc_config').doc('pt_doc_' + deletedId).delete(); } catch(e) {} }
+      }
+      // 1. Save each test in its own Firestore doc (zero 1MB limit!) via Direct REST API
+      const ids = [];
+      for (const t of testsList) {
+        if (!t || !t.id) continue;
+        ids.push(t.id);
+        try {
+          const ok = await fsRestPutJsonDoc('pt_doc_' + t.id, JSON.stringify(t));
+          if (ok) anyOk = true;
+        } catch(e) {}
+      }
+      // 2. Save master index doc so EVERY student phone fetches all live tests in 0.3s!
+      const idxOk = await fsRestPutJsonDoc('pdf_topic_tests_idx', JSON.stringify({ ids, updatedAt: Date.now() }));
+      if (idxOk) anyOk = true;
+
+      // 3. Also mirror to Firebase JS SDK for real-time onSnapshot push!
+      const db = getGlobalFbDb();
+      if (db) {
+        try {
+          await db.collection('ssc_config').doc('pdf_topic_tests_idx').set({
+            payloadJson: JSON.stringify({ ids, updatedAt: Date.now() }),
+            updatedAt: Date.now()
+          }, { merge: true });
+          anyOk = true;
+        } catch(e) {}
+      }
+    } catch(e) {}
+    return anyOk;
+  }
+
+  async function fetchTestsFromCloudReliable() {
+    try {
+      const idxData = await fsRestGetJsonDoc('pdf_topic_tests_idx');
+      const cloudIds = (idxData && Array.isArray(idxData.ids)) ? idxData.ids : [];
+      const fetched = [];
+      if (cloudIds.length) {
+        const results = await Promise.all(cloudIds.map(id => fsRestGetJsonDoc('pt_doc_' + id)));
+        results.forEach(item => { if (item && item.id && Array.isArray(item.questions)) fetched.push(item); });
+      }
+      if (fetched.length) {
+        // Merge: cloud is authoritative, plus push any local-only tests if Admin just upgraded from v185!
+        const cloudIdSet = new Set(fetched.map(x => x.id));
+        const localOnly = testsList.filter(x => x && x.id && !cloudIdSet.has(x.id));
+        testsList = [...localOnly, ...fetched];
+        saveTestsLocal();
+        if (localOnly.length) { syncTestsToCloud(); }
+      } else if (testsList.length) {
+        // Admin already had tests in localStorage before v186 -> push them to Cloud immediately so all students get them!
+        syncTestsToCloud();
       }
     } catch(e) {}
   }
@@ -24464,8 +24568,8 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
   window.v163DeleteTopicTest = async function(id) {
     testsList = testsList.filter(t => t.id !== id);
     saveTestsLocal();
-    await syncTestsToCloud();
-    if (typeof showToast === 'function') showToast('🗑️ Test delete ho gaya!');
+    await syncTestsToCloud(id);
+    if (typeof showToast === 'function') showToast('🗑️ Test Student Panel & Cloud dono se delete ho gaya!');
   };
 
   window.__v184GetTestsList = () => testsList;
@@ -24593,59 +24697,6 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
 
   window.v167BumpFont = function(d) {
     cbtFontScale = Math.max(0.85, Math.min(1.4, +(cbtFontScale + d * 0.1).toFixed(2)));
-    // 🔒 1. Permanently lock this test so it cannot be started again!
-    const qsAll = activeTest.questions || [];
-    let rCnt = 0, wCnt = 0, sCnt = 0;
-    qsAll.forEach((q, i) => {
-      if (activeAns[i] === undefined) sCnt++;
-      else if (activeAns[i] === Number(q.a)) rCnt++;
-      else wCnt++;
-    });
-    const mScore = (rCnt * 2 - wCnt * 0.5).toFixed(2);
-    const maxSc = qsAll.length * 2;
-    const accP = (rCnt + wCnt) ? Math.round((rCnt / (rCnt + wCnt)) * 100) : 0;
-    const dStr = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
-
-    submittedAttempts[activeTest.id] = {
-      testId: activeTest.id,
-      answers: { ...activeAns },
-      marks: mScore,
-      maxMarks: maxSc,
-      right: rCnt,
-      wrong: wCnt,
-      skipped: sCnt,
-      acc: accP,
-      submittedAt: Date.now()
-    };
-    try { localStorage.setItem(ATTEMPT_LOCK_KEY, JSON.stringify(submittedAttempts)); } catch(e) {}
-
-    // 📄 2. Automatically save this submitted Test + Solutions PDF into the PDFs Section!
-    const pdfRecId = 'auto_edu_pdf_' + activeTest.id;
-    const pdfRec = {
-      id: pdfRecId,
-      title: `📄 ${activeTest.title} (${dStr}) — Solved Test Paper`,
-      subject: activeTest.subject,
-      pdfSubject: mapPdfSubjectFolder(activeTest.subject),
-      topic: activeTest.topic,
-      category: activeTest.topic || 'Completed Eduquity Tests',
-      totalQs: qsAll.length,
-      marks: mScore,
-      maxMarks: maxSc,
-      right: rCnt,
-      wrong: wCnt,
-      skipped: sCnt,
-      acc: accP,
-      dateStr: dStr,
-      answers: { ...activeAns },
-      questions: qsAll,
-      createdAt: Date.now()
-    };
-    savedEduPdfs = [pdfRec, ...savedEduPdfs.filter(x => x.id !== pdfRecId)].slice(0, 60);
-    try { localStorage.setItem(SAVED_EDU_PDF_KEY, JSON.stringify(savedEduPdfs)); } catch(e) {}
-    if (typeof window.__refreshStudentPdfFolder === 'function') window.__refreshStudentPdfFolder();
-    renderSectionHosts();
-    if (typeof showToast === 'function') showToast('🔒 Test Submitted! Solutions PDF automatically PDFs section me add ho gaya!');
-
     renderEduquityBody();
   };
 
@@ -24751,8 +24802,14 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
     activeSubmitted = true;
     if (activeTimer) { clearInterval(activeTimer); activeTimer = null; }
     document.getElementById('v167-cbt-botbar')?.classList.add('hidden');
-    // Log every attempted question to Mistake Notebook & Student Analytics!
-    activeTest.questions.forEach((q, i) => {
+
+    const qsAll = activeTest.questions || [];
+    const isRwTest = (activeTest.portal === 'railway' || activeTest.dest === 'railway');
+    let rCnt = 0, wCnt = 0, sCnt = 0;
+    qsAll.forEach((q, i) => {
+      if (activeAns[i] === undefined) sCnt++;
+      else if (activeAns[i] === Number(q.a)) rCnt++;
+      else wCnt++;
       if (activeAns[i] !== undefined && typeof window.__v157LogAttempt === 'function') {
         window.__v157LogAttempt({
           subject: activeTest.subject,
@@ -24766,6 +24823,56 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
         });
       }
     });
+
+    // 🔒 1. PERMANENT ONE-ATTEMPT LOCK: Save attempt so student can NEVER restart this live test!
+    const posM = isRwTest ? 1 : 2;
+    const negM = isRwTest ? (1/3) : 0.5;
+    const mScore = (rCnt * posM - wCnt * negM).toFixed(2);
+    const maxSc = qsAll.length * posM;
+    const accP = (rCnt + wCnt) ? Math.round((rCnt / (rCnt + wCnt)) * 100) : 0;
+    const dStr = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+
+    submittedAttempts[activeTest.id] = {
+      testId: activeTest.id,
+      answers: { ...activeAns },
+      marks: mScore,
+      maxMarks: maxSc,
+      right: rCnt,
+      wrong: wCnt,
+      skipped: sCnt,
+      acc: accP,
+      submittedAt: Date.now()
+    };
+    try { localStorage.setItem(ATTEMPT_LOCK_KEY, JSON.stringify(submittedAttempts)); } catch(e) {}
+
+    // 📄 2. Auto-save Solved Paper PDF into ONLY the matching portal's PDFs section!
+    const pdfRecId = 'auto_edu_pdf_' + activeTest.id;
+    const pdfRec = {
+      id: pdfRecId,
+      portal: isRwTest ? 'railway' : 'ssc',
+      isAutoEduquityPdf: true,
+      title: `📄 ${activeTest.title} (${dStr}) — Solved Test Paper`,
+      subject: activeTest.subject,
+      pdfSubject: mapPdfSubjectFolder(activeTest.subject),
+      topic: activeTest.topic,
+      category: activeTest.topic || 'Completed Live Tests',
+      totalQs: qsAll.length,
+      marks: mScore,
+      maxMarks: maxSc,
+      right: rCnt,
+      wrong: wCnt,
+      skipped: sCnt,
+      acc: accP,
+      dateStr: dStr,
+      answers: { ...activeAns },
+      questions: qsAll,
+      createdAt: Date.now()
+    };
+    savedEduPdfs = [pdfRec, ...savedEduPdfs.filter(x => x.id !== pdfRecId)].slice(0, 60);
+    try { localStorage.setItem(SAVED_EDU_PDF_KEY, JSON.stringify(savedEduPdfs)); } catch(e) {}
+    if (typeof window.__v184RenderPdfLists === 'function') window.__v184RenderPdfLists();
+    renderSectionHosts();
+    if (typeof showToast === 'function') showToast('🔒 Test Submitted & Locked! Solved PDF automatically PDFs section me add ho gaya.');
     renderEduquityBody();
   };
 
@@ -24863,17 +24970,21 @@ ${x} × ${y} + ${z} - ${w} = ${targetVal}`, options: optsS, ans: optsS.indexOf('
     `;
   }
 
-  // Real-time Firestore listener so all students receive Admin-uploaded Eduquity tests LIVE on Home Screen!
-  try {
-    if (typeof fbDb !== 'undefined' && fbDb) {
-      fbDb.collection('ssc_config').doc('pdf_topic_tests').onSnapshot(doc => {
-        if (doc.exists && doc.data() && Array.isArray(doc.data().items)) {
-          testsList = doc.data().items;
-          saveTestsLocal();
-        }
-      }, () => {});
-    }
-  } catch(e) {}
+  // v186 Bulletproof Live Cloud Sync: Immediate REST fetch + Real-time onSnapshot + 45s auto-refresh for ALL Student Phones!
+  setTimeout(() => {
+    fetchTestsFromCloudReliable();
+    try {
+      const db = getGlobalFbDb();
+      if (db) {
+        db.collection('ssc_config').doc('pdf_topic_tests_idx').onSnapshot(() => {
+          fetchTestsFromCloudReliable();
+        }, () => {});
+      }
+    } catch(e) {}
+  }, 300);
+  setInterval(() => {
+    if (!document.hidden) fetchTestsFromCloudReliable();
+  }, 45000);
 
   const GEM_KEY_STORE = 'ssc_admin_gemini_key_v1';
   function getSavedGeminiKey() {
@@ -25678,12 +25789,18 @@ INPUT JSON:
     }
   }
 
-  // ==================== v184 STRICT BIDIRECTIONAL PORTAL & ADMIN ISOLATION ====================
+  // ==================== v185 STRICT PORTAL ISOLATION + EXACT SSC-STYLE RAILWAY UI (ZERO DUMMY DATA & ZERO STUDENT 'ADMIN' TEXT) ====================
   window.__v184AdminPortal = activePortal || 'ssc';
-  let v184RwSubjTab = 'General Science';
-  let v184RwPyqSubj = 'All';
-  let v184RwPyqExam = 'All RRB';
-  let v184RwPyqPicked = {};
+  let v185RwSubjTab  = 'gs';
+  let v185RwSubjMode = 'theory';
+  let v185RwSubjMod  = 'physics';
+  let v185RwPyqSubj  = 'maths';
+  let v185RwPyqExam  = 'All RRB';
+  let v185RwPyqChap  = 'All';
+  let v185RwPyqMode  = 'sets';
+  let v185RwPyqLang  = 'bi';
+  let v185RwPyqQuery = '';
+  let v185RwTestFilt = 'All';
 
   window.setV180AdminMode = function(mode, silent) {
     window.__v184AdminPortal = (mode === 'railway') ? 'railway' : 'ssc';
@@ -25705,24 +25822,17 @@ INPUT JSON:
       ban.classList.toggle('hidden', !isRw);
       ban.innerHTML = '<span>🚂 RAILWAY ADMIN ACTIVE — Jo bhi PDF / Test / PYQ add karoge wo SIRF Railway Mode me hi update hoga (SSC me nahi)!</span>';
     }
-    // Hide Vocab tab in Railway Admin Mode
     const vocabTab = document.querySelector('.adm-tab-btn[data-admtab="vocab"]');
     if (vocabTab) vocabTab.style.display = isRw ? 'none' : '';
-
-    // Update PDF upload button & PDF->Test destination label for crystal clarity
     const pdfBtn = document.getElementById('adm-pdf-upload-btn');
     if (pdfBtn && !pdfBtn.disabled) {
       pdfBtn.textContent = isRw ? '🚀 Publish PDF to Railway Folder Only' : '🚀 Publish PDF to SSC Folder Only';
     }
     const ptDest = document.getElementById('v163-pt-dest');
     if (ptDest) {
-      if (isRw && ptDest.value !== 'pyq' && ptDest.value !== 'subject' && ptDest.value !== 'test') {
-        ptDest.value = 'railway';
-      } else if (!isRw && ptDest.value === 'railway') {
-        ptDest.value = 'home_test';
-      }
+      if (isRw && ptDest.value !== 'pyq' && ptDest.value !== 'subject' && ptDest.value !== 'test') ptDest.value = 'railway';
+      else if (!isRw && ptDest.value === 'railway') ptDest.value = 'home_test';
     }
-    // Immediately refresh Admin PDFs & Admin PDF->Test folders for the chosen portal ONLY
     window._admPdfSubFilter = 'All';
     if (typeof window.__v184RenderPdfLists === 'function') window.__v184RenderPdfLists();
     if (typeof window.__v184RefreshTests === 'function') window.__v184RefreshTests();
@@ -25731,21 +25841,51 @@ INPUT JSON:
     }
   };
 
-  window.__v184SetRwSubj = function(s) { v184RwSubjTab = s; window.__v184RenderRailwayViews(); };
-  window.__v184SetRwPyqSubj = function(s) { v184RwPyqSubj = s; window.__v184RenderRailwayViews(); };
-  window.__v184SetRwPyqExam = function(e) { v184RwPyqExam = e; window.__v184RenderRailwayViews(); };
-  window.__v184PickRwPyq = function(idx, opt) {
-    if (v184RwPyqPicked[idx] !== undefined) return;
-    v184RwPyqPicked[idx] = opt;
+  window.__v185RwAction = function(kind, val) {
+    if (kind === 'subjTab')  v185RwSubjTab  = val;
+    if (kind === 'subjMode') v185RwSubjMode = val;
+    if (kind === 'subjMod')  v185RwSubjMod  = val;
+    if (kind === 'pyqSubj')  { v185RwPyqSubj = val; v185RwPyqChap = 'All'; }
+    if (kind === 'pyqExam')  v185RwPyqExam  = val;
+    if (kind === 'pyqChap')  v185RwPyqChap  = val;
+    if (kind === 'pyqMode')  v185RwPyqMode  = val;
+    if (kind === 'pyqLang')  v185RwPyqLang  = val;
+    if (kind === 'pyqQuery') v185RwPyqQuery = val || '';
+    if (kind === 'pyqReset') { v185RwPyqExam = 'All RRB'; v185RwPyqChap = 'All'; v185RwPyqQuery = ''; }
+    if (kind === 'testFilt') v185RwTestFilt = val;
     window.__v184RenderRailwayViews();
+  };
+
+  window.__v185LaunchRwQuick = function(filterKey) {
+    const allTests = (typeof window.__v184GetTestsList === 'function') ? window.__v184GetTestsList() : [];
+    const rwTests  = allTests.filter(t => t.portal === 'railway' || t.dest === 'railway');
+    const subMap   = (typeof window.__v184GetSubmitted === 'function') ? window.__v184GetSubmitted() : {};
+    const match = rwTests.find(t => {
+      if (filterKey === 'any') return !subMap[t.id];
+      const hay = `${t.title} ${t.subject} ${t.topic}`.toLowerCase();
+      return hay.includes(filterKey.toLowerCase()) && !subMap[t.id];
+    }) || rwTests.find(t => filterKey === 'any' || `${t.title} ${t.subject} ${t.topic}`.toLowerCase().includes(filterKey.toLowerCase()));
+    if (match) {
+      window.openV163StudentPdfTests(match.id);
+    } else if (typeof showToast === 'function') {
+      showToast('🚂 Is category me abhi koi Live Railway Test available nahi hai.');
+    }
   };
 
   window.__v184RenderRailwayViews = function() {
     const allTests = (typeof window.__v184GetTestsList === 'function') ? window.__v184GetTestsList() : [];
     const rwTests  = allTests.filter(t => t.portal === 'railway' || t.dest === 'railway');
     const subMap   = (typeof window.__v184GetSubmitted === 'function') ? window.__v184GetSubmitted() : {};
+    const isRwMode = document.body.classList.contains('railway-mode');
 
-    // 1. Railway Home Admin Live Tests Host (ONLY Railway Admin tests)
+    // Update Home "Topic PDF Tests" count badge strictly for active portal
+    const ptBadge = document.querySelector('[onclick*="openV163StudentPdfTests"] span.rounded-full, #v163-home-strip-cnt');
+    if (ptBadge && ptBadge.textContent.includes('Test')) {
+      const cnt = isRwMode ? rwTests.length : allTests.filter(t => t.portal !== 'railway' && t.dest !== 'railway').length;
+      ptBadge.textContent = `${cnt} Tests`;
+    }
+
+    // 1. Railway Home Live CBT Tests Host (ZERO "Admin" word!)
     const homeHost = document.getElementById('v184-rw-home-admin-tests');
     if (homeHost) {
       if (!rwTests.length) {
@@ -25754,16 +25894,18 @@ INPUT JSON:
       } else {
         homeHost.classList.remove('hidden');
         homeHost.innerHTML = `
-          <div class="rounded-3xl p-4 bg-gradient-to-br from-[#2B1203] via-indigo-950/90 to-slate-900 border-2 border-amber-400/70 shadow-2xl space-y-3">
+          <div class="rounded-3xl p-4 bg-gradient-to-br from-[#0B1F3A] via-indigo-950/90 to-slate-900 border-2 border-amber-400/70 shadow-2xl space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black animate-pulse">● LIVE RRB</span>
-                <h3 class="text-xs sm:text-base font-black text-white">🚂 Railway Admin Live CBT Tests</h3>
+                <h3 class="text-xs sm:text-base font-black text-white">🚂 Railway Live CBT Tests</h3>
               </div>
               <span class="text-[11px] font-black text-amber-300">${rwTests.length} Live</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              ${rwTests.slice(0, 6).map(t => `
+              ${rwTests.slice(0, 6).map(t => {
+                const done = !!subMap[t.id];
+                return `
                 <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-orange-400/40 flex items-center justify-between gap-3">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 text-[10px]">
@@ -25771,194 +25913,303 @@ INPUT JSON:
                       <span class="text-cyan-300 font-bold truncate">${esc(t.topic)}</span>
                     </div>
                     <div class="text-xs sm:text-sm font-black text-white mt-1 truncate">${esc(t.title)}</div>
-                    <div class="text-[10px] text-slate-300 mt-0.5">${t.questions.length} Qs • ⏱ ${t.mins} Min • RRB CBT</div>
+                    <div class="text-[10px] text-slate-300 mt-0.5">${t.questions.length} Qs • ⏱ ${t.mins} Min • +1 / -0.33</div>
                   </div>
-                  <button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3.5 py-2.5 rounded-xl ${subMap[t.id] ? 'bg-slate-800 border border-emerald-400/60 text-emerald-300' : 'bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950'} text-xs font-black shadow-lg shrink-0 active:scale-95 transition">${subMap[t.id] ? '✅ Result' : '▶ Start'}</button>
-                </div>`).join('')}
+                  <button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3.5 py-2.5 rounded-xl ${done ? 'bg-slate-800 border border-emerald-400/60 text-emerald-300' : 'bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950'} text-xs font-black shadow-lg shrink-0 active:scale-95 transition">${done ? '🔒 Result' : '▶ Start'}</button>
+                </div>`;
+              }).join('')}
             </div>
           </div>`;
       }
     }
 
-    // 2. Railway Subject Tab (#v184-rw-subject-view) — Exact SSC Dark-Glass Interface, ZERO SSC Data, ZERO English!
+    // 2. Railway Subject Tab (#v184-rw-subject-view) — EXACT SSC Subject Interface (No English, ZERO Dummy Data)
     const subjEl = document.getElementById('v184-rw-subject-view');
     if (subjEl) {
-      const rwSubjs = [
-        { k: 'General Science', icon: '🔬', label: 'General Science' },
-        { k: 'Railway GK & GS', icon: '🌍', label: 'Railway GK & GS' },
-        { k: 'Maths',           icon: '➗', label: 'Maths' },
-        { k: 'Reasoning',       icon: '🧠', label: 'Reasoning' }
+      const subjCards = [
+        { k: 'gs',        icon: '🌍', title: 'General Studies (GS)', sub: 'Railway GK & Static' },
+        { k: 'science',   icon: '🔬', title: 'General Science',      sub: 'Physics • Chem • Bio' },
+        { k: 'maths',     icon: '➗', title: 'Maths',                sub: 'Formulas & Shortcuts' },
+        { k: 'reasoning', icon: '🧠', title: 'Reasoning',            sub: 'Logic & Speed Sets' }
       ];
-      const matchedSubjTests = rwTests.filter(t => {
-        const ts = (t.subject || '').toLowerCase();
-        const k  = v184RwSubjTab.toLowerCase();
-        if (k.includes('science')) return ts.includes('science') || ts.includes('physics') || ts.includes('chem') || ts.includes('bio');
-        if (k.includes('gk')) return ts.includes('gk') || ts.includes('gs') || ts.includes('history') || ts.includes('geo') || ts.includes('polity') || ts.includes('econ') || ts.includes('static');
-        if (k.includes('math')) return ts.includes('math');
-        if (k.includes('reas')) return ts.includes('reas');
-        return true;
-      });
-      subjEl.innerHTML = `
-        <div class="glass-card rounded-3xl p-4 sm:p-5 border border-orange-400/40 bg-gradient-to-r from-[#2B1203]/90 via-slate-900 to-indigo-950/90 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="px-2.5 py-0.5 rounded-full bg-orange-500/25 border border-orange-400/50 text-amber-200 text-[10px] font-black">🚂 RAILWAY RRB SUBJECT HUB</span>
-              <h2 class="text-base sm:text-xl font-black text-white mt-1">Subject-Wise Railway Preparation (No English)</h2>
-              <p class="text-[11px] text-slate-300">RRB NTPC • Group-D • ALP • RPF • JE — Railway Admin se added sets yahan live hote hain</p>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            ${rwSubjs.map(s => `
-              <button type="button" onclick="window.__v184SetRwSubj('${s.k}')" class="py-2.5 px-3 rounded-2xl text-xs font-black border transition ${
-                v184RwSubjTab === s.k
-                  ? 'bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950 border-amber-300 shadow-lg'
-                  : 'bg-slate-900/90 text-slate-200 border-white/10 hover:border-orange-400/50'
-              }">${s.icon} ${s.label}</button>`).join('')}
-          </div>
-        </div>
-        ${matchedSubjTests.length ? `
-          <div class="glass-card rounded-3xl p-4 border border-emerald-400/45 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h3 class="text-xs sm:text-sm font-black text-emerald-300">📂 ${esc(v184RwSubjTab)} — Railway Admin Sets (${matchedSubjTests.length})</h3>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              ${matchedSubjTests.map(t => `
-                <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-white/15 flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="text-[10px] text-amber-300 font-black">${esc(t.subject)} • ${esc(t.topic)}</div>
-                    <div class="text-xs font-black text-white truncate mt-0.5">${esc(t.title)}</div>
-                    <div class="text-[10px] text-slate-400">${t.questions.length} Qs • ⏱ ${t.mins} Min</div>
-                  </div>
-                  <button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3 py-2 rounded-xl ${subMap[t.id] ? 'bg-slate-800 border border-emerald-400/50 text-emerald-300' : 'bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950'} text-xs font-black shrink-0">${subMap[t.id] ? '✅ Result' : '▶ Start'}</button>
-                </div>`).join('')}
-            </div>
-          </div>` : `
-          <div class="glass-card rounded-3xl p-6 border border-white/10 text-center space-y-2">
-            <div class="text-3xl">🚂</div>
-            <h3 class="text-sm font-black text-white">${esc(v184RwSubjTab)} — Railway Folder Ready!</h3>
-            <p class="text-xs text-slate-300">Abhi is subject me koi naya Railway set upload nahi hua hai. Railway Admin Mode se upload karte hi yahan turant live dikh jayega (SSC data se 100% alag).</p>
-            <button type="button" onclick="window.startRwMockTest('${v184RwSubjTab === 'General Science' ? 'science' : v184RwSubjTab === 'Railway GK & GS' ? 'gk' : 'math_reas'}')" class="mt-2 px-4 py-2 rounded-xl bg-gradient-to-r from-orange-400 to-amber-400 text-slate-950 text-xs font-black shadow">⚡ Practice ${esc(v184RwSubjTab)} RRB Set</button>
-          </div>`}`;
-    }
+      const modMap = {
+        gs:        [{ k:'rly_gk', label:'🚂 Railway GK & Zones' }, { k:'history', label:'📜 History' }, { k:'geo', label:'🌍 Geography' }, { k:'polity', label:'🏛️ Polity' }, { k:'static', label:'📚 Static GK' }],
+        science:   [{ k:'physics', label:'⚡ Physics (NCERT)' }, { k:'chem', label:'🧪 Chemistry' }, { k:'bio', label:'🧬 Biology' }],
+        maths:     [{ k:'arith', label:'➗ Arithmetic' }, { k:'adv', label:'📐 Advance Maths' }, { k:'di', label:'📊 DI & Train' }],
+        reasoning: [{ k:'verbal', label:'🧠 Verbal' }, { k:'nonverbal', label:'🧩 Non-Verbal' }, { k:'puzzle', label:'🎯 Series & Syllogism' }]
+      };
+      const mods = modMap[v185RwSubjTab] || modMap.gs;
+      if (!mods.some(m => m.k === v185RwSubjMod)) v185RwSubjMod = mods[0].k;
 
-    // 3. Railway PYQ Tab (#v184-rw-pyq-view) — Exact SSC Dark-Glass PYQ Interface, ZERO SSC CGL/CHSL/Pinnacle Data!
-    const pyqEl = document.getElementById('v184-rw-pyq-view');
-    if (pyqEl) {
-      const rwPyqTests = rwTests.filter(t => t.dest === 'pyq' || t.dest === 'both' || t.dest === 'railway');
-      const pyqSubjs = ['All', 'General Science', 'Railway GK & GS', 'Railway Maths', 'Railway Reasoning'];
-      const pyqExams = ['All RRB', 'RRB NTPC', 'Group-D', 'ALP', 'RPF', 'RRB JE'];
-      const filteredRwPyqs = (typeof RW_PYQS !== 'undefined' ? RW_PYQS : []).map((q, idx) => ({ ...q, _idx: idx })).filter(q => {
-        if (v184RwPyqSubj !== 'All' && q.sub !== v184RwPyqSubj) return false;
-        return true;
+      const matchedSubjSets = rwTests.filter(t => {
+        const s = `${t.subject} ${t.topic} ${t.title}`.toLowerCase();
+        if (v185RwSubjTab === 'science')   return s.includes('sci') || s.includes('phys') || s.includes('chem') || s.includes('bio');
+        if (v185RwSubjTab === 'maths')     return s.includes('math');
+        if (v185RwSubjTab === 'reasoning') return s.includes('reas');
+        return s.includes('gk') || s.includes('gs') || s.includes('hist') || s.includes('geo') || s.includes('pol') || s.includes('econ') || s.includes('static') || s.includes('rail');
       });
-      pyqEl.innerHTML = `
-        <div class="glass-card rounded-3xl p-4 sm:p-5 border border-orange-400/40 bg-gradient-to-r from-[#2B1203]/90 via-slate-900 to-cyan-950/80 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-200 text-[10px] font-black">🏛️ RAILWAY SUBJECT-WISE PYQ HUB</span>
-              <h2 class="text-base sm:text-xl font-black text-white mt-1">RRB Previous Year Questions (100% Railway Only)</h2>
-            </div>
-            <span class="px-2.5 py-1 rounded-xl bg-slate-900 border border-orange-400/40 text-amber-300 text-xs font-black">${filteredRwPyqs.length} RRB PYQs</span>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            ${pyqSubjs.map(s => `<button type="button" onclick="window.__v184SetRwPyqSubj('${s}')" class="px-3 py-1.5 rounded-xl text-[11px] font-black border transition ${v184RwPyqSubj === s ? 'bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950 border-amber-300' : 'bg-slate-900 text-slate-200 border-white/10'}">${s}</button>`).join('')}
-          </div>
-          <div class="flex flex-wrap gap-1.5 pt-1 border-t border-white/10">
-            ${pyqExams.map(ex => `<button type="button" onclick="window.__v184SetRwPyqExam('${ex}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition ${v184RwPyqExam === ex ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-950/70 border-white/10 text-slate-400'}">${ex}</button>`).join('')}
-          </div>
+
+      subjEl.innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5">
+          ${subjCards.map(c => `
+            <button type="button" onclick="window.__v185RwAction('subjTab','${c.k}')" class="p-3.5 rounded-2xl text-left border transition ${
+              v185RwSubjTab === c.k
+                ? 'bg-gradient-to-br from-sky-950/90 via-slate-900 to-indigo-950/90 border-cyan-400/70 shadow-lg'
+                : 'bg-slate-900/80 border-white/10 hover:border-white/25'
+            }">
+              <div class="text-xl leading-none">${c.icon}</div>
+              <div class="text-xs sm:text-sm font-black text-white mt-2">${c.title}</div>
+              <div class="text-[10px] text-slate-400 font-semibold mt-0.5">${c.sub}</div>
+            </button>`).join('')}
         </div>
-        ${rwPyqTests.length ? `
-          <div class="glass-card rounded-3xl p-4 border border-cyan-400/45 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h3 class="text-xs sm:text-sm font-black text-cyan-300">⚡ Railway Admin Uploaded PYQ Sets</h3>
-              <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">${rwPyqTests.length} Live</span>
+
+        <div class="glass-card rounded-3xl p-4 border border-white/10 space-y-3.5">
+          <div class="flex flex-wrap gap-2">
+            ${[['theory','📖 Theory'],['chapter','📚 Chapter-Wise'],['rev','📝 Revision Test']].map(([mk, ml]) => `
+              <button type="button" onclick="window.__v185RwAction('subjMode','${mk}')" class="px-3.5 py-2 rounded-xl text-xs font-black border transition ${
+                v185RwSubjMode === mk
+                  ? 'bg-gradient-to-r from-cyan-400 to-indigo-500 text-slate-950 border-cyan-300 shadow'
+                  : 'bg-slate-950/80 text-slate-200 border-white/10'
+              }">${ml}</button>`).join('')}
+          </div>
+
+          <div class="p-3 rounded-2xl bg-slate-950/80 border border-white/10 space-y-2">
+            <div class="text-[10px] font-black text-cyan-300 uppercase tracking-wider">RAILWAY SUBJECT MODULES:</div>
+            <div class="flex flex-wrap gap-2">
+              ${mods.map(m => `
+                <button type="button" onclick="window.__v185RwAction('subjMod','${m.k}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                  v185RwSubjMod === m.k
+                    ? 'bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 border-amber-300 shadow'
+                    : 'bg-slate-900 text-slate-200 border-white/10'
+                }">${m.label}</button>`).join('')}
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              ${rwPyqTests.map(t => `
-                <div class="p-3 rounded-2xl bg-slate-950/90 border border-white/15 flex items-center justify-between gap-2">
+          </div>
+
+          ${matchedSubjSets.length ? `
+            <div class="space-y-2.5">
+              ${matchedSubjSets.map((t, idx) => {
+                const done = !!subMap[t.id];
+                return `
+                <div class="p-4 rounded-2xl bg-slate-950/90 border border-cyan-400/30 flex items-center justify-between gap-3">
                   <div class="min-w-0">
-                    <div class="text-[10px] text-amber-300 font-black">${esc(t.subject)} • ${esc(t.topic)}</div>
-                    <div class="text-xs font-black text-white truncate">${esc(t.title)}</div>
-                    <div class="text-[10px] text-slate-400">${t.questions.length} Qs • ⏱ ${t.mins}m</div>
+                    <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-black">SET ${idx+1} • ${esc(t.topic)}</span>
+                    <div class="text-sm font-black text-white mt-1 truncate">${esc(t.title)}</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">${t.questions.length} Qs • ⏱ ${t.mins} Min • +1 / -0.33</div>
                   </div>
-                  <button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3 py-1.5 rounded-xl ${subMap[t.id] ? 'bg-slate-800 text-emerald-300 border border-emerald-400/50' : 'bg-cyan-400 text-slate-950'} text-xs font-black shrink-0">${subMap[t.id] ? '✅ Result' : '▶ Start'}</button>
-                </div>`).join('')}
-            </div>
-          </div>` : ''}
-        <div class="space-y-3">
-          ${filteredRwPyqs.slice(0, 25).map((q, n) => {
-            const pk = v184RwPyqPicked[q._idx];
-            return `
-            <div class="glass-card rounded-2xl p-4 border border-white/10 space-y-2.5">
-              <div class="flex items-center justify-between gap-2 text-[10px]">
-                <span class="px-2 py-0.5 rounded bg-orange-500/20 text-amber-300 font-black">RRB PYQ #${n+1} • ${esc(q.sub)}</span>
-                <span class="text-slate-400 font-bold">${esc(v184RwPyqExam)}</span>
-              </div>
-              <div class="text-xs sm:text-sm font-black text-white leading-relaxed">${esc(q.q)}</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                ${(q.o || []).map((opt, oi) => {
-                  let cls = 'bg-slate-900/90 border-white/10 text-slate-200 hover:border-amber-400/50';
-                  if (pk !== undefined) {
-                    if (oi === Number(q.a)) cls = 'bg-emerald-500/25 border-emerald-400 text-emerald-200';
-                    else if (oi === pk) cls = 'bg-rose-500/25 border-rose-400 text-rose-200';
-                  }
-                  return `<button type="button" onclick="window.__v184PickRwPyq(${q._idx},${oi})" class="p-2.5 rounded-xl border text-left text-xs font-bold flex items-center gap-2 transition ${cls}"><span class="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-[10px] font-black shrink-0">${'ABCD'[oi]}</span><span>${esc(opt)}</span></button>`;
-                }).join('')}
-              </div>
-              ${pk !== undefined && q.e ? `<div class="p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-400/30 text-[11px] text-emerald-200">💡 ${esc(q.e)}</div>` : ''}
-            </div>`;
-          }).join('')}
+                  <button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3.5 py-2 rounded-xl ${done ? 'bg-slate-800 border border-emerald-400/50 text-emerald-300' : 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950'} text-xs font-black shrink-0">${done ? '🔒 Result' : '▶ Start'}</button>
+                </div>`;
+              }).join('')}
+            </div>` : `
+            <div class="p-8 rounded-2xl bg-slate-950/80 border border-white/10 text-center space-y-1.5">
+              <div class="text-3xl">📚</div>
+              <div class="text-sm font-black text-white">Abhi koi Railway Set available nahi hai</div>
+              <div class="text-xs text-slate-400">Naye Railway subject sets add hote hi yahan dikh jayenge.</div>
+            </div>`}
         </div>`;
     }
 
-    // 4. Railway Test Tab (#v184-rw-test-view) — Exact SSC CBT Test Arena Interface, ZERO SSC Tests!
+    // 3. Railway PYQ Tab (#v184-rw-pyq-view) — EXACT SSC PYQ Hub Interface (No English, ZERO Dummy Data)
+    const pyqEl = document.getElementById('v184-rw-pyq-view');
+    if (pyqEl) {
+      const rwPyqSets = rwTests.filter(t => t.dest === 'pyq' || t.dest === 'both' || t.dest === 'railway');
+      const subjCounts = { maths: 0, reasoning: 0, gs: 0, science: 0 };
+      rwPyqSets.forEach(t => {
+        const s = `${t.subject} ${t.topic} ${t.title}`.toLowerCase();
+        if (s.includes('math')) subjCounts.maths += t.questions.length;
+        else if (s.includes('reas')) subjCounts.reasoning += t.questions.length;
+        else if (s.includes('sci') || s.includes('phys') || s.includes('chem') || s.includes('bio')) subjCounts.science += t.questions.length;
+        else subjCounts.gs += t.questions.length;
+      });
+      const pyqSubjCards = [
+        { k:'maths',     icon:'➗', title:'Maths',                meta:`${subjCounts.maths} Qs` },
+        { k:'science',   icon:'🔬', title:'General Science',      meta:`${subjCounts.science} Qs` },
+        { k:'reasoning', icon:'🧠', title:'Reasoning',            meta:`${subjCounts.reasoning} Qs` },
+        { k:'gs',        icon:'🌍', title:'General Studies (GS)', meta:`${subjCounts.gs} Qs` }
+      ];
+      const examPills = ['All RRB', 'RRB NTPC', 'RRB Group-D', 'RRB ALP', 'RRB RPF', 'RRB JE'];
+      const filteredSets = rwPyqSets.filter(t => {
+        const hay = `${t.title} ${t.subject} ${t.topic}`.toLowerCase();
+        if (v185RwPyqExam !== 'All RRB' && !hay.includes(v185RwPyqExam.replace('RRB ', '').toLowerCase())) return false;
+        if (v185RwPyqChap !== 'All' && (t.topic || t.subject) !== v185RwPyqChap) return false;
+        if (v185RwPyqQuery && !hay.includes(v185RwPyqQuery.toLowerCase())) return false;
+        return true;
+      });
+      const chapters = ['All', ...Array.from(new Set(rwPyqSets.map(t => t.topic || t.subject).filter(Boolean)))];
+      const totalQs = filteredSets.reduce((a, t) => a + (t.questions?.length || 0), 0);
+
+      pyqEl.innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5">
+          ${pyqSubjCards.map(c => `
+            <button type="button" onclick="window.__v185RwAction('pyqSubj','${c.k}')" class="p-3.5 rounded-2xl text-left border transition ${
+              v185RwPyqSubj === c.k
+                ? 'bg-gradient-to-br from-sky-950/90 via-slate-900 to-indigo-950/90 border-cyan-400/70 shadow-lg'
+                : 'bg-slate-900/80 border-white/10'
+            }">
+              <div class="flex items-center justify-between">
+                <span class="text-xl">${c.icon}</span>
+                <span class="px-2 py-0.5 rounded-md bg-orange-500/20 text-amber-300 text-[9px] font-black">RRB</span>
+              </div>
+              <div class="text-xs sm:text-sm font-black text-white mt-2">${c.title}</div>
+              <div class="text-[10px] text-slate-400 font-semibold">${c.meta}</div>
+            </button>`).join('')}
+        </div>
+
+        <div class="glass-card rounded-3xl p-4 sm:p-5 border border-cyan-400/35 bg-gradient-to-br from-teal-950/70 via-slate-900 to-indigo-950/80 space-y-3">
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-black">🚂 Railway RRB PYQ Bank • Chapter &amp; Exam-Wise</span>
+          <h2 class="text-lg sm:text-xl font-black text-white">Railway PYQ Bank — Chapter &amp; Exam-Wise</h2>
+          <p class="text-xs text-slate-300">${chapters.length - 1} Chapters • ${totalQs} MCQs — RRB NTPC, Group-D, ALP, RPF &amp; JE (Chapter &amp; Exam-Wise).</p>
+          <button type="button" onclick="window.__v185LaunchRwQuick('any')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg">⚡ Filtered Railway PYQ ka CBT Test Shuru Karein</button>
+        </div>
+
+        <div class="glass-card rounded-3xl p-4 border border-white/10 space-y-3">
+          <div class="flex items-center justify-between text-[10px] font-black">
+            <span class="text-cyan-300 uppercase">1. FILTER BY EXAM / PATTERN (EXAM-WISE)</span>
+            <span class="text-emerald-300">${filteredSets.length} Sets • ${totalQs} Qs</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${examPills.map(ex => {
+              const cnt = ex === 'All RRB' ? rwPyqSets.length : rwPyqSets.filter(t => `${t.title} ${t.topic}`.toLowerCase().includes(ex.replace('RRB ','').toLowerCase())).length;
+              return `<button type="button" onclick="window.__v185RwAction('pyqExam','${ex}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition ${
+                v185RwPyqExam === ex ? 'bg-cyan-500/25 border-cyan-400 text-white shadow' : 'bg-slate-950/80 border-white/10 text-slate-300'
+              }"><span>${ex}</span><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px]">${cnt}</span></button>`;
+            }).join('')}
+          </div>
+
+          <div class="pt-2 border-t border-white/10 space-y-2">
+            <div class="text-[10px] font-black text-emerald-300 uppercase">2. SELECT CHAPTER</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${chapters.map(ch => `<button type="button" onclick="window.__v185RwAction('pyqChap','${esc(ch)}')" class="px-3 py-1.5 rounded-xl text-[11px] font-black border transition ${
+                v185RwPyqChap === ch ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-slate-950/80 border-white/10 text-slate-300'
+              }">${ch === 'All' ? `All Chapters (${rwPyqSets.length})` : esc(ch)}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+            <input type="text" value="${esc(v185RwPyqQuery)}" oninput="window.__v185RwAction('pyqQuery', this.value)" placeholder="🔍 Search Railway PYQ topic or set..." class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            <button type="button" onclick="window.__v185RwAction('pyqReset','')" class="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-black">Reset</button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-4 border border-white/10 space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="window.__v185RwAction('pyqMode','sets')" class="px-4 py-2 rounded-xl text-xs font-black border transition ${v185RwPyqMode === 'sets' ? 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 border-cyan-300 shadow' : 'bg-slate-950 text-slate-300 border-white/10'}">📝 Online Test Sets (25 Qs • 15 Min)</button>
+            <button type="button" onclick="window.__v185RwAction('pyqMode','cards')" class="px-4 py-2 rounded-xl text-xs font-black border transition ${v185RwPyqMode === 'cards' ? 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 border-cyan-300 shadow' : 'bg-slate-950 text-slate-300 border-white/10'}">📖 Browse &amp; Practice Cards</button>
+          </div>
+          <div class="flex items-center gap-2 text-[10px] font-black text-slate-400">
+            <span>LANGUAGE:</span>
+            ${[['bi','🌐 Bilingual (EN+HI)'],['en','🇬🇧 EN'],['hi','🇮🇳 HI']].map(([lk, ll]) => `
+              <button type="button" onclick="window.__v185RwAction('pyqLang','${lk}')" class="px-2.5 py-1 rounded-lg border ${v185RwPyqLang === lk ? 'bg-indigo-500/30 border-indigo-400 text-white' : 'bg-slate-950 border-white/10 text-slate-400'}">${ll}</button>`).join('')}
+          </div>
+        </div>
+
+        ${filteredSets.length ? `
+          <div class="space-y-3">
+            ${filteredSets.map((t, idx) => {
+              const done = !!subMap[t.id];
+              return `
+              <div class="glass-card rounded-3xl p-4 border border-white/15 space-y-3">
+                <div class="flex items-center justify-between text-[10px]">
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-black">SET ${idx+1} OF ${filteredSets.length}</span>
+                  <span class="text-cyan-300 font-bold">🌐 Bilingual EN+HI</span>
+                </div>
+                <div>
+                  <h3 class="text-base font-black text-white">${esc(t.title)}</h3>
+                  <p class="text-[11px] text-slate-400 mt-0.5">${esc(t.subject)} • ${esc(t.topic)}</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5 text-[10px] font-black">
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-white/10 text-slate-200">📝 ${t.questions.length} Qs</span>
+                  <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-200">⏱ ${t.mins}:00 Min</span>
+                  <span class="px-2.5 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/30 text-indigo-200">+1 / -0.33</span>
+                </div>
+                <button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="w-full py-3 rounded-2xl ${done ? 'bg-slate-800 border border-emerald-400/60 text-emerald-300' : 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950'} text-xs sm:text-sm font-black shadow-lg">${done ? '🔒 Completed — View Scorecard &amp; Solutions' : `▶ Start Online Test (${t.mins} Min)`}</button>
+              </div>`;
+            }).join('')}
+          </div>` : `
+          <div class="glass-card rounded-3xl p-8 border border-white/10 text-center space-y-1.5">
+            <div class="text-3xl">🏛️</div>
+            <div class="text-sm font-black text-white">0 Railway PYQ Sets Available</div>
+            <div class="text-xs text-slate-400">Jaise hi naye Railway PYQ sets add honge, yahan automatically Set-Wise dikh jayenge.</div>
+          </div>`}`;
+    }
+
+    // 4. Railway Test Tab (#v184-rw-test-view) — EXACT SSC Pinnacle Mixed & Chapter Set-Wise Test UI (ZERO Dummy Data!)
     const testEl = document.getElementById('v184-rw-test-view');
     if (testEl) {
+      const filtTests = rwTests.filter(t => v185RwTestFilt === 'All' || t.subject === v185RwTestFilt || t.topic === v185RwTestFilt);
+      const filterOpts = ['All', ...Array.from(new Set(rwTests.map(t => t.subject).filter(Boolean)))];
+      const totalTestQs = filtTests.reduce((a, t) => a + (t.questions?.length || 0), 0);
+
       testEl.innerHTML = `
-        <div class="rounded-3xl p-5 bg-gradient-to-r from-[#2B1203] via-indigo-950 to-slate-900 border-2 border-orange-400/60 shadow-2xl space-y-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-200 text-[10px] font-black">📝 RAILWAY RRB CBT ARENA (+1 / −1/3 MARKING)</span>
-          <h2 class="text-lg sm:text-xl font-black text-white">Railway CBT Mock &amp; Speed Tests</h2>
-          <p class="text-xs text-slate-300">Sirf Railway Admin Tests aur RRB Pattern Mocks — koi SSC test yahan nahi aayega.</p>
-        </div>
-        ${rwTests.length ? `
-          <div class="glass-card rounded-3xl p-4 border-2 border-emerald-400/55 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-xs sm:text-sm font-black text-emerald-300">⚡ Live Railway Admin CBT Tests</h3>
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">${rwTests.length} Live</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              ${rwTests.map(t => `
-                <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-emerald-400/35 flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="text-[10px] text-amber-300 font-black">${esc(t.subject)} • ${esc(t.topic)}</div>
-                    <div class="text-xs sm:text-sm font-black text-white truncate mt-0.5">${esc(t.title)}</div>
-                    <div class="text-[10px] text-slate-400">${t.questions.length} Qs • ⏱ ${t.mins} Min</div>
+        <div class="glass-card rounded-3xl p-4 sm:p-5 border border-cyan-400/35 bg-gradient-to-br from-[#081c2e] via-slate-900 to-indigo-950/90 space-y-4">
+          <div class="space-y-2">
+            <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[10px] font-black">🌐 BILINGUAL EN+HI • 25 QS • 15 MIN ONLINE CBT</span>
+            <h2 class="text-lg sm:text-2xl font-black text-white leading-tight">🔀 Railway RRB Mixed &amp; Chapter Set-Wise Tests</h2>
+            <p class="text-xs text-slate-300">${totalTestQs} Railway Qs • ${rwTests.length} Sets • RRB NTPC, Group-D, ALP, RPF &amp; JE • Real RRB +1.00 / -0.33 Marking</p>
+            <button type="button" onclick="window.__v185LaunchRwQuick('any')" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg">🎲 Instant Mixed 25Q (15m)</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            ${[
+              ['🚂 RRB NTPC','ntpc'], ['🛤️ RRB Group-D','group'],
+              ['⚙️ RRB ALP / Tech','alp'], ['🛡️ RRB RPF','rpf'],
+              ['📐 RRB JE','je'], ['🔬 General Science','science']
+            ].map(([lbl, fk]) => `
+              <button type="button" onclick="window.__v185LaunchRwQuick('${fk}')" class="p-3.5 rounded-2xl bg-slate-950/80 border border-white/10 hover:border-cyan-400/50 text-left transition">
+                <div class="text-[11px] font-black text-cyan-300">${lbl}</div>
+                <div class="text-sm font-black text-white mt-0.5">25 Qs • 15m</div>
+              </button>`).join('')}
+            <button type="button" onclick="window.__v185LaunchRwQuick('any')" class="col-span-2 p-3.5 rounded-2xl bg-slate-950/80 border border-white/10 hover:border-amber-400/50 text-left transition">
+              <div class="text-[11px] font-black text-amber-300">⚡ Railway CBT Pattern (RRB)</div>
+              <div class="text-sm font-black text-white mt-0.5">Mixed 25 Qs • 15m</div>
+            </button>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-white/10">
+            <label class="text-[10px] font-black text-cyan-300 uppercase">SET FILTER:</label>
+            <select onchange="window.__v185RwAction('testFilt', this.value)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-white/15 text-xs font-extrabold text-white">
+              ${filterOpts.map(o => `<option value="${esc(o)}" ${v185RwTestFilt === o ? 'selected' : ''}>${o === 'All' ? `🔀 All Railway Sets (${rwTests.length} Sets)` : esc(o)}</option>`).join('')}
+            </select>
+            <div class="text-[11px] text-slate-400 font-semibold">${filtTests.length} Sets (${totalTestQs} Qs) • RRB +1 / -0.33</div>
+          </div>
+
+          ${filtTests.length ? `
+            <div class="space-y-3">
+              ${filtTests.map((t, idx) => {
+                const done = !!subMap[t.id];
+                return `
+                <div class="p-4 rounded-2xl bg-slate-950/90 border border-white/15 space-y-2.5">
+                  <div class="flex items-center justify-between text-[10px] font-black">
+                    <span class="text-emerald-300">SET ${idx+1}</span>
+                    <span class="text-amber-300">⏱ ${t.mins} Min • ${t.questions.length} Qs</span>
                   </div>
-                  <button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="px-3.5 py-2 rounded-xl ${subMap[t.id] ? 'bg-slate-800 border border-emerald-400/50 text-emerald-300' : 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950'} text-xs font-black shrink-0">${subMap[t.id] ? '✅ Result' : '▶ Start'}</button>
-                </div>`).join('')}
-            </div>
-          </div>` : ''}
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="p-4 rounded-2xl bg-slate-900 border border-orange-400/45 space-y-2.5"><div class="text-sm font-black text-white">🚂 RRB NTPC Full Mixed CBT Mock</div><p class="text-xs text-slate-300">48 Mixed Questions (Science + GK + Maths + Reasoning) • 30 Min • +1 / −1/3</p><button type="button" onclick="window.startRwMockTest('full')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 text-xs font-black shadow">▶ Start Full RRB Mock</button></div>
-          <div class="p-4 rounded-2xl bg-slate-900 border border-cyan-400/45 space-y-2.5"><div class="text-sm font-black text-white">🔬 RRB General Science Speed Test</div><p class="text-xs text-slate-300">20 High-Yield Physics, Chemistry &amp; Biology PYQs • 15 Min • +1 / −1/3</p><button type="button" onclick="window.startRwMockTest('science')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 text-xs font-black shadow">▶ Start Science Test</button></div>
-          <div class="p-4 rounded-2xl bg-slate-900 border border-emerald-400/45 space-y-2.5"><div class="text-sm font-black text-white">🌍 Indian Railways &amp; Static GK Test</div><p class="text-xs text-slate-300">12 Railway Zones, Gauges, Budget &amp; Static GK PYQs • 10 Min</p><button type="button" onclick="window.startRwMockTest('gk')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 text-xs font-black shadow">▶ Start Railway GK Test</button></div>
-          <div class="p-4 rounded-2xl bg-slate-900 border border-violet-400/45 space-y-2.5"><div class="text-sm font-black text-white">➗ RRB Maths &amp; Reasoning Speed Test</div><p class="text-xs text-slate-300">16 Train, CI/SI, Time-Work, Series &amp; Syllogism PYQs • 15 Min</p><button type="button" onclick="window.startRwMockTest('math_reas')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-400 to-fuchsia-400 text-slate-950 text-xs font-black shadow">▶ Start Maths + Reas Test</button></div>
+                  <div class="text-sm sm:text-base font-black text-white">${esc(t.title)}</div>
+                  <div class="text-[11px] text-slate-400">🌐 Bilingual (EN+HI) • ${esc(t.subject)} • +1 / -0.33</div>
+                  <button type="button" onclick="window.openV163StudentPdfTests('${t.id}')" class="w-full py-2.5 rounded-xl ${done ? 'bg-slate-800 border border-emerald-400/60 text-emerald-300' : 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950'} text-xs font-black shadow">${done ? `🔒 Completed — View Result (Set ${idx+1})` : `▶ Start Set ${idx+1}`}</button>
+                </div>`;
+              }).join('')}
+            </div>` : `
+            <div class="p-8 rounded-2xl bg-slate-950/80 border border-white/10 text-center space-y-1.5">
+              <div class="text-3xl">📝</div>
+              <div class="text-sm font-black text-white">0 Railway Test Sets Available</div>
+              <div class="text-xs text-slate-400">Naye Railway CBT Test Sets add hote hi yahan Set 1, Set 2 ke form me live ho jayenge.</div>
+            </div>`}
         </div>`;
     }
   };
 
-  // Wrap switchAppExamPortal so switching portals instantly refreshes Railway Views, PDFs, Tests & Admin Mode
+  // Wrap switchAppExamPortal so switching portals updates Greeting Badge, Greeting Meta, Railway Views, PDFs & Tests
   const _origSwitchPortal = window.switchAppExamPortal;
   window.switchAppExamPortal = function(mode) {
     _origSwitchPortal(mode);
     const isRw = (mode === 'railway');
+    const hubBadge = document.getElementById('kgs-prep-hub-badge');
+    if (hubBadge) hubBadge.textContent = isRw ? '⚡ RAILWAY RRB PREP HUB' : '⚡ SSC TESTBOOK-STYLE PREP HUB';
     window.setV180AdminMode(isRw ? 'railway' : 'ssc', true);
     window.__v184RenderRailwayViews();
     if (typeof window.__v184RenderPdfLists === 'function') window.__v184RenderPdfLists();
     if (typeof window.__v184RefreshTests === 'function') window.__v184RefreshTests();
   };
 
-  // Initial render
   setTimeout(() => {
     window.setV180AdminMode(activePortal === 'railway' ? 'railway' : 'ssc', true);
     window.__v184RenderRailwayViews();
