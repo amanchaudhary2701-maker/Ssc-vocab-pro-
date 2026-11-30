@@ -49,7 +49,7 @@ module.exports = async function handler(req, res) {
     if (!keyCandidates.length) return res.status(400).json({ error: 'No Gemini API Key configured' });
 
     const payload = {
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: [{ role: 'user', parts: body.imageBase64 ? [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: String(body.imageBase64).replace(/^data:[^,]+,/, '') } }] : [{ text: prompt }] }],
       generationConfig: { temperature: 0.1, maxOutputTokens: 4096 }
     };
 
