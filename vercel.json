@@ -1,8 +1,18 @@
 {
   "crons": [
     {
-      "path": "/api/daily-ssc-test",
+      "path": "/api/live-patch?daily=1",
       "schedule": "30 3 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/app_live_patch.js",
+      "destination": "/api/live-patch"
+    },
+    {
+      "source": "/api/daily-ssc-test",
+      "destination": "/api/live-patch?daily=1"
     }
   ]
 }

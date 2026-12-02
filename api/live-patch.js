@@ -8,7 +8,161 @@ const SANKALP_SET2_GZ_B64 = "H4sIAF84DmsC/+y9C+/r1nUv+FUEA0VtyI74Eik56BTUi5REkRT
 let _sankalpSet2Buf = null;
 let _rwBankBuf = null;
 
-module.exports = function handler(req, res) {
+
+// ==================== v255 SERVER-SIDE HARD 2026 PYQ ZERO-REPEAT AI GENERATOR (?daily=1) ====================
+const V255_FS_ROOT = 'https://firestore.googleapis.com/v1/projects/ssc-pro-6ca83/databases/(default)/documents';
+const V255_FS_KEY = process.env.FIREBASE_API_KEY || 'AIzaSyBs_w5tmFnNc-fygZ-t5wdS_C7KtsVie7k';
+
+function v255IstDateKey() {
+  const ist = new Date(Date.now() + 5.5 * 3600000);
+  return `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, '0')}-${String(ist.getUTCDate()).padStart(2, '0')}`;
+}
+
+async function v255FsGet(dateKey) {
+  try {
+    const ctrl = new AbortController();
+    const tm = setTimeout(() => ctrl.abort(), 3500);
+    const r = await fetch(`${V255_FS_ROOT}/daily_ssc_full_tests/${encodeURIComponent(dateKey)}?key=${encodeURIComponent(V255_FS_KEY)}`, { signal: ctrl.signal });
+    clearTimeout(tm);
+    if (!r.ok) return null;
+    const doc = await r.json();
+    const raw = doc?.fields?.payload?.stringValue;
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+async function v255FsSave(dateKey, dataObj) {
+  const body = {
+    fields: {
+      dateKey: { stringValue: dateKey },
+      createdAt: { stringValue: new Date().toISOString() },
+      payload: { stringValue: JSON.stringify(dataObj) }
+    }
+  };
+  const r = await fetch(`${V255_FS_ROOT}/daily_ssc_full_tests/${encodeURIComponent(dateKey)}?key=${encodeURIComponent(V255_FS_KEY)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error('Firestore save failed: ' + (await r.text().catch(() => r.status)));
+}
+
+async function v255Fetch7DayHistory(dateKey) {
+  const baseMs = Date.parse(dateKey + 'T00:00:00Z') || Date.now();
+  const keys = Array.from({ length: 7 }, (_, i) => new Date(baseMs - (i + 1) * 86400000).toISOString().slice(0, 10));
+  const docs = await Promise.all(keys.map(k => v255FsGet(k)));
+  const rStems = [], gStems = [], usedSet = new Set();
+  docs.forEach(doc => {
+    if (!doc) return;
+    (doc.reasoning || []).forEach(q => {
+      const s = String(q.qEn || '').replace(/\s+/g, ' ').trim();
+      if (s) { rStems.push(s.slice(0, 58)); usedSet.add(s.toLowerCase().slice(0, 42)); }
+    });
+    (doc.gk || []).forEach(q => {
+      const s = String(q.qEn || '').replace(/\s+/g, ' ').trim();
+      if (s) { gStems.push(s.slice(0, 58)); usedSet.add(s.toLowerCase().slice(0, 42)); }
+    });
+  });
+  return { rAvoid: rStems.slice(0, 60).join(' | '), gAvoid: gStems.slice(0, 60).join(' | '), usedSet };
+}
+
+async function v255GeminiGen(apiKey, sectionName, count, dateKey, topicsHint, avoidList, includeSvg, daySeed) {
+  const prompt = `You are a senior 2026 Latest-Pattern Paper Setter (Eduquity / TCS High-Difficulty Tier-1 & Tier-2 Standard).
+Generate exactly ${count} BRAND-NEW, HARD-MODERATE, 100% factually & mathematically verified ${sectionName} MCQ questions for exam date ${dateKey} (Rotation Seed #${daySeed}).
+
+STRICT 2026 HARD DIFFICULTY MIX (NO childish/textbook-easy repeats):
+- 13 HARD questions ("level": "Hard") — Multi-statement (I/II/III), Assertion-Reason, 3x3 Match-the-Following, Applied/Critical Intelligence, Data Sufficiency, Multi-step puzzles, deep 2026 PYQ concepts.
+- 10 MODERATE-HARD questions ("level": "Moderate") — 2-step patterns, non-trivial constitutional/economic/scientific principles, latest 2025-2026 Current Affairs.
+- 2 CRISP CONCEPTUAL questions ("level": "Easy") — Fresh high-yield concepts, zero clichés.
+
+STRICT ZERO-REPEAT & ZERO-PATTERN-REPEAT RULES:
+1. EVERY question must use a DIFFERENT sub-topic & logic pattern (never repeat the same number-series rule, coding shift, or GK theme twice).
+2. Strictly model on 2026 PYQ & Current Exam Pattern (statement-based, close distractors).
+3. NEVER repeat any question or pattern from the last 7 days:
+${avoidList ? 'AVOID LIST: ' + avoidList : 'Ensure 100% original fresh scenarios.'}
+
+TOPICS:
+${topicsHint}
+${includeSvg ? 'NON-VERBAL SVG: At least 6 questions MUST include a crisp inline <svg viewBox="0 0 280 150" width="280" height="150" xmlns="http://www.w3.org/2000/svg">...</svg> (dark navy #0b132b bg, cyan #38bdf8 lines, gold #fbbf24 labels; NEVER write the answer/solution inside the SVG). Set "svg":"" for non-visual questions.' : ''}
+
+RULES:
+1. Bilingual: "qEn" (English) AND "qHi" (shuddh Hindi Devanagari).
+2. 4 distinct options in "options", verified 0-based "ans" (0..3), concise "exp".
+3. NEVER mention any exam/coaching name.
+Return ONLY valid JSON: {"items":[{"topic":"...","level":"Hard|Moderate|Easy","qEn":"...","qHi":"...","svg":"","options":["...","...","...","..."],"ans":0,"exp":"..."}]}`;
+
+  const models = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'];
+  let lastErr = '';
+  for (const mdl of models) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.92 }
+        })
+      });
+      if (r.ok) {
+        const j = await r.json();
+        const parsed = JSON.parse(j?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+        return Array.isArray(parsed.items) ? parsed.items.slice(0, count) : [];
+      }
+      lastErr = `${mdl}[${r.status}]`;
+    } catch (e) { lastErr = `${mdl}: ${e.message || e}`; }
+  }
+  throw new Error('Gemini API error: ' + lastErr);
+}
+
+function v255Dedupe(items, usedSet) {
+  const seen = new Set(usedSet || []);
+  return (items || []).filter(q => {
+    if (!q || !q.qEn || !Array.isArray(q.options) || q.options.length < 4) return false;
+    const sig = String(q.qEn).replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 42);
+    if (seen.has(sig)) return false;
+    seen.add(sig);
+    return true;
+  });
+}
+
+async function handleV255DailyTest(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  try {
+    const dateKey = (req.query && req.query.date && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)) ? req.query.date : v255IstDateKey();
+    const force = req.query && req.query.force === '1';
+    if (!force) {
+      const existing = await v255FsGet(dateKey);
+      if (existing && Array.isArray(existing.reasoning) && existing.reasoning.length >= 20) {
+        return res.status(200).json({ ok: true, cached: true, ...existing });
+      }
+    }
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ ok: false, error: 'GEMINI_API_KEY not set in Vercel.' });
+
+    const hist = await v255Fetch7DayHistory(dateKey);
+    const daySeed = Math.floor((Date.parse(dateKey + 'T00:00:00Z') || Date.now()) / 86400000) % 97;
+    const [rRaw, gRaw] = await Promise.all([
+      v255GeminiGen(apiKey, 'General Intelligence & Reasoning (2026 Hard-Moderate Pattern)', 25, dateKey,
+        '6 Statement/Applied Reasoning (Only-a-few Syllogism, Assumptions, Courses of Action, Strong/Weak Arguments, Eligibility, Emotional/Social Intel) + 3 Data Sufficiency/Complex Seating/Coded Blood Relation + 6 Non-Verbal HD SVGs (Counting Triangles/Grid, Open Dice Net, 3-Set Venn, Mirror/Water, Paper Folding, Rotation Series) + 10 Hard Verbal/Analytical (Double-Diff Series, Coding Shift, Number Set Analogy, Coded Inequality, BODMAS, Clock/Calendar).',
+        hist.rAvoid, true, daySeed),
+      v255GeminiGen(apiKey, 'General Awareness & 2025-2026 Current Affairs (2026 Hard PYQ Pattern)', 25, dateKey,
+        `8 LATEST 2025-2026 CURRENT AFFAIRS (relative to ${dateKey}: Budget/Schemes, Appointments, Sports, Awards, ISRO/DRDO, Summits/Indices) + 17 HARD MULTI-STATEMENT & MATCH-PAIRS GS (Polity Articles/Amendments/Committees, History Chronology/Reformers, Geography Peaks/Currents/Biosphere, Economy RBI/Fiscal/GST, Applied Physics/Chem/Bio).`,
+        hist.gAvoid, false, daySeed)
+    ]);
+    const payload = { dateKey, generatedAt: new Date().toISOString(), version: 'v255-hard-2026', reasoning: v255Dedupe(rRaw, hist.usedSet), gk: v255Dedupe(gRaw, hist.usedSet) };
+    await v255FsSave(dateKey, payload);
+    return res.status(200).json({ ok: true, cached: false, ...payload });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || String(err) });
+  }
+}
+
+module.exports = async function handler(req, res) {
+  if ((req && req.query && req.query.daily === '1') || (req && req.url && req.url.indexOf('daily=1') !== -1)) {
+    return handleV255DailyTest(req, res);
+  }
   const bankQ = (req && req.query && req.query.bank) || '';
   if (bankQ === 'ntpc-2025' || (req && req.url && req.url.indexOf('bank=ntpc-2025') !== -1)) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
