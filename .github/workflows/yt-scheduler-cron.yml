@@ -1,0 +1,250 @@
+name: SSC Pro 24x7 Auto-Live Scheduler Cron
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ssc-yt-live-stream
+  cancel-in-progress: false
+
+jobs:
+  check_and_stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
+      FS_BASE: https://firestore.googleapis.com/v1/projects/ssc-pro-6ca83/databases/(default)/documents/ssc_config
+      APP_ORIGIN: https://ssc-vocab-pro.vercel.app
+    steps:
+      - name: Check Due Scheduled Live
+        id: check
+        run: |
+          python3 - << 'PY'
+          import os, json, urllib.request, datetime, re
+
+          FS = os.environ['FS_BASE']
+          UA = 'Mozilla/5.0 (compatible; ssc-pro-cron)'
+
+          def get_doc(name):
+              req = urllib.request.Request(f"{FS}/{name}", headers={'User-Agent': UA})
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  return json.loads(r.read().decode())
+
+          def patch_doc(name, fields):
+              body = json.dumps({'fields': fields}).encode('utf-8')
+              req = urllib.request.Request(f"{FS}/{name}", data=body, method='PATCH',
+                                           headers={'User-Agent': UA, 'Content-Type': 'application/json'})
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  return json.loads(r.read().decode())
+
+          now = datetime.datetime.now(datetime.timezone.utc)
+          try:
+              doc = get_doc('v303_scheduled_live')
+              raw = doc.get('fields', {}).get('jsonData', {}).get('stringValue', '[]')
+              arr = json.loads(raw) if raw else []
+          except Exception as e:
+              print("Read schedule err:", e)
+              arr = []
+
+          picked = None
+          dirty = False
+          for item in arr:
+              if not isinstance(item, dict) or item.get('status') != 'pending':
+                  continue
+              iso = item.get('scheduledAtIso', '')
+              url = (item.get('url') or '').strip()
+              if not iso or not url:
+                  continue
+              if re.search(r'drive\.google\.com|docs\.google\.com', url, re.I):
+                  item['status'] = 'failed_gdrive'
+                  dirty = True
+                  continue
+              try:
+                  t = datetime.datetime.fromisoformat(iso.replace('Z', '+00:00'))
+              except Exception:
+                  continue
+              diff_min = (now - t).total_seconds() / 60.0
+              # Fire if within -5 min (upcoming shortly) to +60 min (recent)
+              if -5 <= diff_min <= 60 and picked is None:
+                  picked = item
+                  item['status'] = 'started'
+                  item['startedAtActual'] = now.isoformat().replace('+00:00', 'Z')
+                  dirty = True
+              elif diff_min > 60:
+                  item['status'] = 'expired'
+                  dirty = True
+
+          if dirty:
+              patch_doc('v303_scheduled_live', {
+                  'jsonData': {'stringValue': json.dumps(arr)},
+                  'updatedAt': {'stringValue': now.isoformat().replace('+00:00', 'Z')}
+              })
+
+          out_path = os.environ['GITHUB_OUTPUT']
+          if not picked:
+              print("No due scheduled live right now.")
+              with open(out_path, 'a') as f:
+                  f.write("run_stream=false\n")
+          else:
+              print("FIRING SCHEDULED LIVE:", picked.get('title'), picked.get('url'))
+              now_iso = now.isoformat().replace('+00:00', 'Z')
+              live_obj = {
+                  'active': True,
+                  'mode': 'mp4',
+                  'title': picked.get('title') or 'SSC Live Class',
+                  'ytTitle': picked.get('ytTitle') or picked.get('title') or 'SSC Live Class',
+                  'ytDesc': picked.get('ytDesc') or '',
+                  'mp4Url': picked.get('url'),
+                  'videoId': '',
+                  'duration': picked.get('duration') or '',
+                  'durationSec': int(picked.get('durationSec') or 0),
+                  'loop': bool(picked.get('loop')),
+                  'subject': picked.get('subject') or 'GS',
+                  'topic': picked.get('topic') or 'History',
+                  'startedAt': now_iso
+              }
+              patch_doc('v292_live_class', {
+                  'jsonData': {'stringValue': json.dumps(live_obj)},
+                  'updatedAt': {'stringValue': now_iso}
+              })
+              patch_doc('v293_auto_live_queue', {
+                  'jobId': {'stringValue': 'cron_' + str(picked.get('id') or int(now.timestamp()))},
+                  'url': {'stringValue': picked.get('url')},
+                  'title': {'stringValue': live_obj['ytTitle']},
+                  'description': {'stringValue': live_obj['ytDesc']},
+                  'loop': {'booleanValue': bool(picked.get('loop'))},
+                  'active': {'booleanValue': True},
+                  'subject': {'stringValue': live_obj['subject']},
+                  'topic': {'stringValue': live_obj['topic']},
+                  'updatedAt': {'stringValue': now_iso}
+              })
+              with open('/tmp/picked_live.json', 'w') as jf:
+                  json.dump(live_obj, jf)
+              with open(out_path, 'a') as f:
+                  f.write("run_stream=true\n")
+                  f.write(f"mp4_url={picked.get('url')}\n")
+                  f.write(f"do_loop={'true' if picked.get('loop') else 'false'}\n")
+                  f.write(f"yt_title={live_obj['ytTitle'].replace(chr(10), ' ')}\n")
+                  f.write(f"yt_bid={picked.get('ytBroadcastId') or ''}\n")
+          PY
+
+      - name: Lock Exact YouTube Broadcast
+        if: steps.check.outputs.run_stream == 'true'
+        env:
+          YT_TITLE: ${{ steps.check.outputs.yt_title }}
+          YT_BID: ${{ steps.check.outputs.yt_bid }}
+        run: |
+          python3 - << 'PY'
+          import os, json, urllib.request
+          url = os.environ['APP_ORIGIN'] + '/api/yt-schedule'
+          payload = json.dumps({
+              'action': 'prepare_live',
+              'broadcastId': os.environ.get('YT_BID', ''),
+              'title': os.environ.get('YT_TITLE', '')
+          }).encode('utf-8')
+          try:
+              req = urllib.request.Request(url, data=payload, method='POST',
+                                           headers={'Content-Type': 'application/json', 'User-Agent': 'ssc-pro-cron'})
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  print("prepare_live response:", r.read().decode()[:400])
+          except Exception as e:
+              print("prepare_live warning:", e)
+          PY
+
+      - name: Ensure FFmpeg
+        if: steps.check.outputs.run_stream == 'true'
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+
+      - name: Stream MP4 to YouTube Live
+        if: steps.check.outputs.run_stream == 'true'
+        env:
+          MP4_URL: ${{ steps.check.outputs.mp4_url }}
+          DO_LOOP: ${{ steps.check.outputs.do_loop }}
+        run: |
+          if [ -z "$YT_STREAM_KEY" ]; then
+            echo "::error::YT_STREAM_KEY missing in GitHub Secrets."
+            exit 1
+          fi
+          RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YT_STREAM_KEY}"
+          if [ "$DO_LOOP" = "true" ]; then
+            ffmpeg -re -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -stream_loop -1 -i "$MP4_URL" \
+              -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k \
+              -pix_fmt yuv420p -g 60 -c:a aac -b:a 128k -ar 44100 \
+              -f flv "$RTMP_URL"
+          else
+            ffmpeg -re -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -i "$MP4_URL" \
+              -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k \
+              -pix_fmt yuv420p -g 60 -c:a aac -b:a 128k -ar 44100 \
+              -f flv "$RTMP_URL"
+          fi
+
+      - name: End Live & Save to Student Video Folder
+        if: always() && steps.check.outputs.run_stream == 'true'
+        run: |
+          python3 - << 'PY'
+          import os, json, urllib.request, datetime, time
+
+          FS = os.environ['FS_BASE']
+          UA = 'Mozilla/5.0 (compatible; ssc-pro-cron)'
+          now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z')
+
+          def get_doc(name):
+              req = urllib.request.Request(f"{FS}/{name}", headers={'User-Agent': UA})
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  return json.loads(r.read().decode())
+
+          def patch_doc(name, fields):
+              body = json.dumps({'fields': fields}).encode('utf-8')
+              req = urllib.request.Request(f"{FS}/{name}", data=body, method='PATCH',
+                                           headers={'User-Agent': UA, 'Content-Type': 'application/json'})
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  return json.loads(r.read().decode())
+
+          # Stop live state cleanly
+          patch_doc('v292_live_class', {
+              'jsonData': {'stringValue': json.dumps({'active': False})},
+              'updatedAt': {'stringValue': now_iso}
+          })
+          patch_doc('v293_auto_live_queue', {
+              'jobId': {'stringValue': 'stop_' + str(int(time.time() * 1000))},
+              'url': {'stringValue': ''},
+              'title': {'stringValue': ''},
+              'loop': {'booleanValue': False},
+              'active': {'booleanValue': False},
+              'updatedAt': {'stringValue': now_iso}
+          })
+
+          # Append finished video into v283_ssc_pro_courses (BOTH data + videosJson!)
+          try:
+              with open('/tmp/picked_live.json') as jf:
+                  live = json.load(jf)
+              cdoc = get_doc('v283_ssc_pro_courses')
+              f = cdoc.get('fields', {})
+              raw = (f.get('data') or {}).get('stringValue') or (f.get('videosJson') or {}).get('stringValue') or '[]'
+              arr = json.loads(raw) if raw else []
+              if not any(x.get('url') == live.get('mp4Url') and x.get('title') == live.get('title') for x in arr if isinstance(x, dict)):
+                  arr.append({
+                      'id': 'live_' + str(int(time.time() * 1000)),
+                      'course': 'SSC Pro Batch',
+                      'subject': live.get('subject') or 'GS',
+                      'topic': live.get('topic') or 'History',
+                      'title': live.get('title') or 'SSC Live Class',
+                      'url': live.get('mp4Url'),
+                      'duration': live.get('duration') or '',
+                      'note': 'Saved automatically after Live Class ended',
+                      'createdAt': int(time.time() * 1000)
+                  })
+                  patch_doc('v283_ssc_pro_courses', {
+                      'data': {'stringValue': json.dumps(arr)},
+                      'videosJson': {'stringValue': json.dumps(arr)},
+                      'updatedAt': {'integerValue': str(int(time.time() * 1000))}
+                  })
+                  print("Saved live video to BOTH data & videosJson!")
+          except Exception as e:
+              print("Save video warning:", e)
+          PY
