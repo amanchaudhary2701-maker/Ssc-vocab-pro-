@@ -129,11 +129,45 @@ module.exports = async function handler(req, res) {
       );
     }
 
+    // 4. Optional: Upload YouTube Thumbnail (JPEG/PNG base64) if provided
+    let thumbUploaded = false;
+    let thumbError = '';
+    const thumbB64 = String(body.thumbnailBase64 || '').trim();
+    const thumbMime = String(body.thumbnailMime || 'image/jpeg').trim();
+    if (thumbB64) {
+      try {
+        const cleanB64 = thumbB64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+        const imgBuf = Buffer.from(cleanB64, 'base64');
+        if (imgBuf.length > 0 && imgBuf.length <= 2 * 1024 * 1024) {
+          const tRes = await fetch(
+            'https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=' + encodeURIComponent(broadcast.id) + '&uploadType=media',
+            {
+              method: 'POST',
+              headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': thumbMime === 'image/png' ? 'image/png' : 'image/jpeg',
+                'Content-Length': String(imgBuf.length)
+              },
+              body: imgBuf
+            }
+          );
+          if (tRes.ok) thumbUploaded = true;
+          else thumbError = 'Thumbnail upload HTTP ' + tRes.status;
+        } else {
+          thumbError = 'Thumbnail must be under 2 MB';
+        }
+      } catch (te) {
+        thumbError = String(te && te.message || te);
+      }
+    }
+
     return res.status(200).json({
       ok: true,
       configured: true,
       broadcastId: broadcast.id,
       streamId: streamId || '',
+      thumbUploaded,
+      thumbError,
       watchUrl: 'https://youtube.com/live/' + broadcast.id
     });
   } catch (e) {
