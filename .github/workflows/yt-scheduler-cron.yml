@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ssc-yt-live-stream
+  group: ssc-yt-cron-live
   cancel-in-progress: false
 
 jobs:
@@ -66,7 +66,6 @@ jobs:
               except Exception:
                   continue
               diff_min = (now - t).total_seconds() / 60.0
-              # Fire if within -5 min (upcoming shortly) to +60 min (recent)
               if -5 <= diff_min <= 60 and picked is None:
                   picked = item
                   item['status'] = 'started'
@@ -88,8 +87,8 @@ jobs:
               with open(out_path, 'a') as f:
                   f.write("run_stream=false\n")
           else:
-              print("FIRING SCHEDULED LIVE:", picked.get('title'), picked.get('url'))
               now_iso = now.isoformat().replace('+00:00', 'Z')
+              my_job_id = 'cron_' + str(picked.get('id') or int(now.timestamp()))
               live_obj = {
                   'active': True,
                   'mode': 'mp4',
@@ -103,14 +102,15 @@ jobs:
                   'loop': bool(picked.get('loop')),
                   'subject': picked.get('subject') or 'GS',
                   'topic': picked.get('topic') or 'History',
-                  'startedAt': now_iso
+                  'startedAt': now_iso,
+                  'ownerJobId': my_job_id
               }
               patch_doc('v292_live_class', {
                   'jsonData': {'stringValue': json.dumps(live_obj)},
                   'updatedAt': {'stringValue': now_iso}
               })
               patch_doc('v293_auto_live_queue', {
-                  'jobId': {'stringValue': 'cron_' + str(picked.get('id') or int(now.timestamp()))},
+                  'jobId': {'stringValue': my_job_id},
                   'url': {'stringValue': picked.get('url')},
                   'title': {'stringValue': live_obj['ytTitle']},
                   'description': {'stringValue': live_obj['ytDesc']},
@@ -124,6 +124,7 @@ jobs:
                   json.dump(live_obj, jf)
               with open(out_path, 'a') as f:
                   f.write("run_stream=true\n")
+                  f.write(f"my_job_id={my_job_id}\n")
                   f.write(f"mp4_url={picked.get('url')}\n")
                   f.write(f"do_loop={'true' if picked.get('loop') else 'false'}\n")
                   f.write(f"yt_title={live_obj['ytTitle'].replace(chr(10), ' ')}\n")
@@ -183,13 +184,16 @@ jobs:
               -f flv "$RTMP_URL"
           fi
 
-      - name: End Live & Save to Student Video Folder
-        if: always() && steps.check.outputs.run_stream == 'true'
+      - name: End Live & Save to Student Video Folder (Only On Clean Finish)
+        if: success() && steps.check.outputs.run_stream == 'true'
+        env:
+          MY_JOB_ID: ${{ steps.check.outputs.my_job_id }}
         run: |
           python3 - << 'PY'
           import os, json, urllib.request, datetime, time
 
           FS = os.environ['FS_BASE']
+          MY_JOB = os.environ.get('MY_JOB_ID', '')
           UA = 'Mozilla/5.0 (compatible; ssc-pro-cron)'
           now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z')
 
@@ -205,21 +209,26 @@ jobs:
               with urllib.request.urlopen(req, timeout=15) as r:
                   return json.loads(r.read().decode())
 
-          # Stop live state cleanly
-          patch_doc('v292_live_class', {
-              'jsonData': {'stringValue': json.dumps({'active': False})},
-              'updatedAt': {'stringValue': now_iso}
-          })
-          patch_doc('v293_auto_live_queue', {
-              'jobId': {'stringValue': 'stop_' + str(int(time.time() * 1000))},
-              'url': {'stringValue': ''},
-              'title': {'stringValue': ''},
-              'loop': {'booleanValue': False},
-              'active': {'booleanValue': False},
-              'updatedAt': {'stringValue': now_iso}
-          })
+          try:
+              qdoc = get_doc('v293_auto_live_queue')
+              cur_job = qdoc.get('fields', {}).get('jobId', {}).get('stringValue', '')
+          except Exception:
+              cur_job = ''
 
-          # Append finished video into v283_ssc_pro_courses (BOTH data + videosJson!)
+          if cur_job == MY_JOB or not cur_job:
+              patch_doc('v292_live_class', {
+                  'jsonData': {'stringValue': json.dumps({'active': False})},
+                  'updatedAt': {'stringValue': now_iso}
+              })
+              patch_doc('v293_auto_live_queue', {
+                  'jobId': {'stringValue': 'stop_' + str(int(time.time() * 1000))},
+                  'url': {'stringValue': ''},
+                  'title': {'stringValue': ''},
+                  'loop': {'booleanValue': False},
+                  'active': {'booleanValue': False},
+                  'updatedAt': {'stringValue': now_iso}
+              })
+
           try:
               with open('/tmp/picked_live.json') as jf:
                   live = json.load(jf)
