@@ -53,7 +53,7 @@ jobs:
             sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           fi
 
-      - name: Download & Fix Timestamps (0% CPU remux — eliminates 124s lag & exit 224/234!)
+      - name: Download & Fix Timestamps
         if: steps.check.outputs.run_stream == 'true'
         env:
           MP4_URL: ${{ inputs.url }}
@@ -61,15 +61,13 @@ jobs:
           rm -f /tmp/raw.mp4 /tmp/live.mp4
           curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
           ls -lh /tmp/raw.mp4
-          # Remux into clean zero-start timestamps with ZERO re-encoding (takes ~1 second!)
+          # 1-second clean remux so PTS always starts cleanly at 0.000
           ffmpeg -hide_banner -loglevel warning -fflags +genpts -i /tmp/raw.mp4 \
             -c copy -avoid_negative_ts make_zero -movflags +faststart /tmp/live.mp4
           rm -f /tmp/raw.mp4
-          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 /tmp/live.mp4 || true
-          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate -of default=noprint_wrappers=1 /tmp/live.mp4 || true
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 /tmp/live.mp4 || true
 
-      - name: Stream Local MP4 to YouTube Live (Ultra-Fast Stream Copy + Auto-Resume)
+      - name: Stream Local MP4 to YouTube Live (Green Health • 2s Keyframes • 2500k CBR)
         if: steps.check.outputs.run_stream == 'true'
         env:
           YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
@@ -80,26 +78,11 @@ jobs:
             echo "::error::YT_STREAM_KEY secret missing in GitHub Secrets."
             exit 1
           fi
-          VCODEC=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 /tmp/live.mp4 | head -n1)
-          ACODEC=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 /tmp/live.mp4 | head -n1)
-          echo "Detected codecs: video=$VCODEC audio=$ACODEC"
-
-          # Use ZERO-CPU stream copy when already H.264/AAC (fixes 124s lag & Broken Pipe 224!)
-          if [ "$VCODEC" = "h264" ]; then
-            VFLAGS="-c:v copy"
-          else
-            VFLAGS="-c:v libx264 -preset ultrafast -b:v 2000k -maxrate 2000k -bufsize 4000k -pix_fmt yuv420p -g 60"
-          fi
-          if [ "$ACODEC" = "aac" ]; then
-            AFLAGS="-c:a copy"
-          else
-            AFLAGS="-c:a aac -b:a 128k -ar 44100 -ac 2"
-          fi
 
           RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YT_STREAM_KEY}"
           TOTAL_DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 /tmp/live.mp4 | awk '{printf "%d", $1}')
           TOTAL_DUR=${TOTAL_DUR:-0}
-          echo "Starting YouTube Live: $VIDEO_TITLE (dur=${TOTAL_DUR}s, loop=$DO_LOOP, $VFLAGS, $AFLAGS)"
+          echo "Starting YouTube Live: $VIDEO_TITLE (dur=${TOTAL_DUR}s, loop=$DO_LOOP)"
 
           OFFSET=0
           MAX_ATTEMPTS=6
@@ -122,8 +105,13 @@ jobs:
             echo "Stream attempt $attempt/$MAX_ATTEMPTS (offset=${OFFSET}s)..."
             START_TS=$(date +%s)
             set +e
+            # ultrafast + true 2500k CBR + strict 2s keyframe (-g 60) = ZERO lag + 100% GREEN YouTube Stream Health!
             ffmpeg -hide_banner -loglevel warning -re $LOOP_ARGS $SS_ARGS -i /tmp/live.mp4 \
-              $VFLAGS $AFLAGS \
+              -c:v libx264 -preset ultrafast -threads 0 -r 30 \
+              -b:v 2500k -minrate 2500k -maxrate 2500k -bufsize 5000k \
+              -x264-params "nal-hrd=cbr:force-cfr=1" \
+              -pix_fmt yuv420p -g 60 -keyint_min 60 -sc_threshold 0 \
+              -c:a aac -b:a 128k -ar 44100 -ac 2 \
               -rw_timeout 15000000 \
               -flvflags no_duration_filesize \
               -f flv "$RTMP_URL"
