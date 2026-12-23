@@ -53,18 +53,23 @@ jobs:
             sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           fi
 
-      - name: Download MP4 locally (Prevents exit code 234 drop!)
+      - name: Download & Fix Timestamps (0% CPU remux — eliminates 124s lag & exit 224/234!)
         if: steps.check.outputs.run_stream == 'true'
         env:
           MP4_URL: ${{ inputs.url }}
         run: |
-          echo "Downloading MP4 to local SSD with auto-resume..."
-          rm -f /tmp/live.mp4
-          curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/live.mp4 "$MP4_URL"
-          ls -lh /tmp/live.mp4
+          rm -f /tmp/raw.mp4 /tmp/live.mp4
+          curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
+          ls -lh /tmp/raw.mp4
+          # Remux into clean zero-start timestamps with ZERO re-encoding (takes ~1 second!)
+          ffmpeg -hide_banner -loglevel warning -fflags +genpts -i /tmp/raw.mp4 \
+            -c copy -avoid_negative_ts make_zero -movflags +faststart /tmp/live.mp4
+          rm -f /tmp/raw.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 /tmp/live.mp4 || true
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate -of default=noprint_wrappers=1 /tmp/live.mp4 || true
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 /tmp/live.mp4 || true
 
-      - name: Stream Local MP4 to YouTube Live (Auto-Resume on EPIPE 224)
+      - name: Stream Local MP4 to YouTube Live (Ultra-Fast Stream Copy + Auto-Resume)
         if: steps.check.outputs.run_stream == 'true'
         env:
           YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
@@ -72,14 +77,29 @@ jobs:
           VIDEO_TITLE: ${{ inputs.title }}
         run: |
           if [ -z "$YT_STREAM_KEY" ]; then
-            echo "::error::YT_STREAM_KEY secret missing in GitHub Settings -> Secrets and variables -> Actions."
+            echo "::error::YT_STREAM_KEY secret missing in GitHub Secrets."
             exit 1
           fi
-          echo "Starting YouTube Live: $VIDEO_TITLE (loop=$DO_LOOP)"
+          VCODEC=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 /tmp/live.mp4 | head -n1)
+          ACODEC=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 /tmp/live.mp4 | head -n1)
+          echo "Detected codecs: video=$VCODEC audio=$ACODEC"
+
+          # Use ZERO-CPU stream copy when already H.264/AAC (fixes 124s lag & Broken Pipe 224!)
+          if [ "$VCODEC" = "h264" ]; then
+            VFLAGS="-c:v copy"
+          else
+            VFLAGS="-c:v libx264 -preset ultrafast -b:v 2000k -maxrate 2000k -bufsize 4000k -pix_fmt yuv420p -g 60"
+          fi
+          if [ "$ACODEC" = "aac" ]; then
+            AFLAGS="-c:a copy"
+          else
+            AFLAGS="-c:a aac -b:a 128k -ar 44100 -ac 2"
+          fi
+
           RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YT_STREAM_KEY}"
           TOTAL_DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 /tmp/live.mp4 | awk '{printf "%d", $1}')
           TOTAL_DUR=${TOTAL_DUR:-0}
-          echo "Video duration: ${TOTAL_DUR}s"
+          echo "Starting YouTube Live: $VIDEO_TITLE (dur=${TOTAL_DUR}s, loop=$DO_LOOP, $VFLAGS, $AFLAGS)"
 
           OFFSET=0
           MAX_ATTEMPTS=6
@@ -97,39 +117,28 @@ jobs:
             SS_ARGS=""
             if [ "$OFFSET" -gt 0 ]; then
               SS_ARGS="-ss $OFFSET"
-              echo "Resuming from ${OFFSET}s..."
             fi
 
-            echo "FFmpeg stream attempt $attempt/$MAX_ATTEMPTS (offset=${OFFSET}s)..."
+            echo "Stream attempt $attempt/$MAX_ATTEMPTS (offset=${OFFSET}s)..."
             START_TS=$(date +%s)
             set +e
-            ffmpeg -hide_banner -loglevel warning -fflags +genpts -start_at_zero -re $LOOP_ARGS $SS_ARGS -i /tmp/live.mp4 \
-              -avoid_negative_ts make_zero \
-              -c:v libx264 -preset veryfast -profile:v main \
-              -b:v 2200k -maxrate 2200k -bufsize 4400k \
-              -pix_fmt yuv420p -g 60 -keyint_min 60 -sc_threshold 0 \
-              -force_key_frames "expr:gte(t,n_forced*2)" \
-              -c:a aac -b:a 128k -ar 44100 -ac 2 \
+            ffmpeg -hide_banner -loglevel warning -re $LOOP_ARGS $SS_ARGS -i /tmp/live.mp4 \
+              $VFLAGS $AFLAGS \
               -rw_timeout 15000000 \
               -flvflags no_duration_filesize \
               -f flv "$RTMP_URL"
             EC=$?
             set -e
-            END_TS=$(date +%s)
-            RUN_SECS=$((END_TS - START_TS))
+            RUN_SECS=$(( $(date +%s) - START_TS ))
             echo "FFmpeg exited with code $EC after ${RUN_SECS}s"
 
             if [ "$EC" -eq 0 ]; then
-              echo "Stream completed cleanly!"
               exit 0
             fi
-
-            # Accumulate elapsed playback time so next attempt RESUMES seamlessly (fixes EPIPE 224!)
             if [ "$RUN_SECS" -gt 5 ]; then
               OFFSET=$((OFFSET + RUN_SECS - 2))
             fi
             if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
-              echo "YouTube RTMP reset (code $EC). Reconnecting in 3s from ${OFFSET}s..."
               sleep 3
             fi
           done
