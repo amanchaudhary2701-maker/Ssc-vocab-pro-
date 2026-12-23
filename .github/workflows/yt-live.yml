@@ -37,8 +37,10 @@ jobs:
         id: check
         run: |
           if [ "${{ inputs.action }}" = "stop" ]; then
+            echo "Stop signal received."
             echo "run_stream=false" >> "$GITHUB_OUTPUT"
           elif [ -z "${{ inputs.url }}" ]; then
+            echo "No MP4 URL provided."
             echo "run_stream=false" >> "$GITHUB_OUTPUT"
           else
             echo "run_stream=true" >> "$GITHUB_OUTPUT"
@@ -51,27 +53,56 @@ jobs:
             sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           fi
 
-      - name: Stream MP4 to YouTube Live
+      - name: Download MP4 locally (Prevents exit code 234 drop!)
+        if: steps.check.outputs.run_stream == 'true'
+        env:
+          MP4_URL: ${{ inputs.url }}
+        run: |
+          echo "Downloading MP4 to local SSD with auto-resume..."
+          rm -f /tmp/live.mp4
+          curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/live.mp4 "$MP4_URL"
+          ls -lh /tmp/live.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 /tmp/live.mp4 || true
+
+      - name: Stream Local MP4 to YouTube Live
         if: steps.check.outputs.run_stream == 'true'
         env:
           YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
-          MP4_URL: ${{ inputs.url }}
           DO_LOOP: ${{ inputs.loop }}
           VIDEO_TITLE: ${{ inputs.title }}
         run: |
           if [ -z "$YT_STREAM_KEY" ]; then
-            echo "::error::YT_STREAM_KEY secret missing in GitHub Secrets."
+            echo "::error::YT_STREAM_KEY secret missing in GitHub Settings -> Secrets and variables -> Actions."
             exit 1
           fi
+          echo "Starting YouTube Live: $VIDEO_TITLE (loop=$DO_LOOP)"
           RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YT_STREAM_KEY}"
+          LOOP_ARGS=""
           if [ "$DO_LOOP" = "true" ]; then
-            ffmpeg -re -stream_loop -1 -i "$MP4_URL" \
-              -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k \
-              -pix_fmt yuv420p -g 60 -c:a aac -b:a 128k -ar 44100 \
-              -f flv "$RTMP_URL"
-          else
-            ffmpeg -re -i "$MP4_URL" \
-              -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k \
-              -pix_fmt yuv420p -g 60 -c:a aac -b:a 128k -ar 44100 \
-              -f flv "$RTMP_URL"
+            LOOP_ARGS="-stream_loop -1"
           fi
+
+          # Stream from local SSD with silent-drop protection & RTMP reconnect retries
+          for attempt in 1 2 3; do
+            echo "FFmpeg stream attempt $attempt/3..."
+            set +e
+            ffmpeg -hide_banner -loglevel warning -re $LOOP_ARGS -i /tmp/live.mp4 \
+              -c:v libx264 -preset veryfast -tune zerolatency \
+              -b:v 2500k -maxrate 2500k -bufsize 5000k \
+              -pix_fmt yuv420p -g 60 -keyint_min 60 \
+              -c:a aac -b:a 128k -ar 44100 \
+              -flvflags no_duration_filesize \
+              -f flv "$RTMP_URL"
+            EC=$?
+            set -e
+            echo "FFmpeg exited with code $EC"
+            if [ "$EC" -eq 0 ]; then
+              echo "Stream completed cleanly!"
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Retrying YouTube RTMP in 5s..."
+              sleep 5
+            fi
+          done
+          exit "$EC"
