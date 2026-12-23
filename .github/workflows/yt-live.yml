@@ -64,7 +64,7 @@ jobs:
           ls -lh /tmp/live.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 /tmp/live.mp4 || true
 
-      - name: Stream Local MP4 to YouTube Live
+      - name: Stream Local MP4 to YouTube Live (Auto-Resume on EPIPE 224)
         if: steps.check.outputs.run_stream == 'true'
         env:
           YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
@@ -77,32 +77,59 @@ jobs:
           fi
           echo "Starting YouTube Live: $VIDEO_TITLE (loop=$DO_LOOP)"
           RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YT_STREAM_KEY}"
+          TOTAL_DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 /tmp/live.mp4 | awk '{printf "%d", $1}')
+          TOTAL_DUR=${TOTAL_DUR:-0}
+          echo "Video duration: ${TOTAL_DUR}s"
+
+          OFFSET=0
+          MAX_ATTEMPTS=6
           LOOP_ARGS=""
           if [ "$DO_LOOP" = "true" ]; then
             LOOP_ARGS="-stream_loop -1"
           fi
 
-          # Stream from local SSD with silent-drop protection & RTMP reconnect retries
-          for attempt in 1 2 3; do
-            echo "FFmpeg stream attempt $attempt/3..."
+          for attempt in $(seq 1 $MAX_ATTEMPTS); do
+            if [ "$DO_LOOP" != "true" ] && [ "$TOTAL_DUR" -gt 0 ] && [ "$OFFSET" -ge "$((TOTAL_DUR - 10))" ]; then
+              echo "Reached end of video (${OFFSET}s / ${TOTAL_DUR}s). Stream complete!"
+              exit 0
+            fi
+
+            SS_ARGS=""
+            if [ "$OFFSET" -gt 0 ]; then
+              SS_ARGS="-ss $OFFSET"
+              echo "Resuming from ${OFFSET}s..."
+            fi
+
+            echo "FFmpeg stream attempt $attempt/$MAX_ATTEMPTS (offset=${OFFSET}s)..."
+            START_TS=$(date +%s)
             set +e
-            ffmpeg -hide_banner -loglevel warning -re $LOOP_ARGS -i /tmp/live.mp4 \
-              -c:v libx264 -preset veryfast -tune zerolatency \
-              -b:v 2500k -maxrate 2500k -bufsize 5000k \
-              -pix_fmt yuv420p -g 60 -keyint_min 60 \
-              -c:a aac -b:a 128k -ar 44100 \
+            ffmpeg -hide_banner -loglevel warning -re $LOOP_ARGS $SS_ARGS -i /tmp/live.mp4 \
+              -c:v libx264 -preset veryfast -profile:v main \
+              -b:v 2200k -maxrate 2200k -bufsize 4400k \
+              -pix_fmt yuv420p -g 60 -keyint_min 60 -sc_threshold 0 \
+              -force_key_frames "expr:gte(t,n_forced*2)" \
+              -c:a aac -b:a 128k -ar 44100 -ac 2 \
+              -rw_timeout 15000000 \
               -flvflags no_duration_filesize \
               -f flv "$RTMP_URL"
             EC=$?
             set -e
-            echo "FFmpeg exited with code $EC"
+            END_TS=$(date +%s)
+            RUN_SECS=$((END_TS - START_TS))
+            echo "FFmpeg exited with code $EC after ${RUN_SECS}s"
+
             if [ "$EC" -eq 0 ]; then
               echo "Stream completed cleanly!"
               exit 0
             fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Retrying YouTube RTMP in 5s..."
-              sleep 5
+
+            # Accumulate elapsed playback time so next attempt RESUMES seamlessly (fixes EPIPE 224!)
+            if [ "$RUN_SECS" -gt 5 ]; then
+              OFFSET=$((OFFSET + RUN_SECS - 2))
+            fi
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              echo "YouTube RTMP reset (code $EC). Reconnecting in 3s from ${OFFSET}s..."
+              sleep 3
             fi
           done
           exit "$EC"
