@@ -103,8 +103,8 @@ jobs:
             echo "FFmpeg stream attempt $attempt/$MAX_ATTEMPTS (offset=${OFFSET}s)..."
             START_TS=$(date +%s)
             set +e
-            ffmpeg -hide_banner -loglevel warning -fflags +genpts -re $LOOP_ARGS $SS_ARGS -i /tmp/live.mp4 \
-              -avoid_negative_ts make_zero -start_at_zero \
+            ffmpeg -hide_banner -loglevel warning -fflags +genpts -start_at_zero -re $LOOP_ARGS $SS_ARGS -i /tmp/live.mp4 \
+              -avoid_negative_ts make_zero \
               -c:v libx264 -preset veryfast -profile:v main \
               -b:v 2200k -maxrate 2200k -bufsize 4400k \
               -pix_fmt yuv420p -g 60 -keyint_min 60 -sc_threshold 0 \
