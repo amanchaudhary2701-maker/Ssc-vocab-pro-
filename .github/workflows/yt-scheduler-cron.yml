@@ -66,8 +66,8 @@ jobs:
               except Exception:
                   continue
               diff_min = (now - t).total_seconds() / 60.0
-              # Fire if within -5 min (upcoming shortly) to +60 min (recent)
-              if -5 <= diff_min <= 60 and picked is None:
+              # Pre-warm: Fire up to 7 min early so download + YouTube buffer finishes before exact class time
+              if -7 <= diff_min <= 60 and picked is None:
                   picked = item
                   item['status'] = 'started'
                   item['startedAtActual'] = now.isoformat().replace('+00:00', 'Z')
@@ -153,21 +153,38 @@ jobs:
               print("prepare_live warning:", e)
           PY
 
-      - name: Ensure FFmpeg
+      - name: Ensure FFmpeg & aria2c (Fast Download)
         if: steps.check.outputs.run_stream == 'true'
         run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          NEED_PKG=""
+          command -v ffmpeg >/dev/null 2>&1 || NEED_PKG="$NEED_PKG ffmpeg"
+          command -v aria2c >/dev/null 2>&1 || NEED_PKG="$NEED_PKG aria2"
+          if [ -n "$NEED_PKG" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq $NEED_PKG
           fi
 
-      - name: Download MP4 locally (Prevents exit code 234!)
+      - name: Fast Download (16x aria2c + curl fallback) & Fix Timestamps
         if: steps.check.outputs.run_stream == 'true'
         env:
           MP4_URL: ${{ steps.check.outputs.mp4_url }}
         run: |
-          rm -f /tmp/live.mp4
-          curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/live.mp4 "$MP4_URL"
-          ls -lh /tmp/live.mp4
+          rm -f /tmp/raw.mp4 /tmp/live.mp4
+          if command -v aria2c >/dev/null 2>&1; then
+            aria2c -x 16 -s 16 -k 1M --file-allocation=none \
+              --max-tries=6 --retry-wait=3 --continue=true \
+              --summary-interval=5 --allow-overwrite=true \
+              -d /tmp -o raw.mp4 "$MP4_URL" || {
+                echo "aria2c failed, falling back to curl..."
+                rm -f /tmp/raw.mp4 /tmp/raw.mp4.aria2
+                curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
+              }
+          else
+            curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
+          fi
+          ls -lh /tmp/raw.mp4
+          ffmpeg -hide_banner -loglevel warning -fflags +genpts -i /tmp/raw.mp4 \
+            -c copy -avoid_negative_ts make_zero -movflags +faststart /tmp/live.mp4
+          rm -f /tmp/raw.mp4
 
       - name: Stream Local MP4 to YouTube Live
         if: steps.check.outputs.run_stream == 'true'
@@ -187,7 +204,7 @@ jobs:
             echo "Cron FFmpeg attempt $attempt/3..."
             set +e
             ffmpeg -hide_banner -loglevel warning -re $LOOP_ARGS -i /tmp/live.mp4 \
-              -c:v libx264 -preset veryfast -tune zerolatency \
+              -c:v libx264 -preset ultrafast -threads 0 -r 30 \
               -b:v 2500k -maxrate 2500k -bufsize 5000k \
               -pix_fmt yuv420p -g 60 -keyint_min 60 \
               -c:a aac -b:a 128k -ar 44100 \
