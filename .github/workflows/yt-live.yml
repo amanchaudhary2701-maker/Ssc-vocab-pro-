@@ -26,7 +26,7 @@ on:
 
 concurrency:
   group: ssc-yt-live-stream
-  cancel-in-progress: true
+  cancel-in-progress: ${{ inputs.action == 'stop' }}
 
 jobs:
   stream:
@@ -46,20 +46,35 @@ jobs:
             echo "run_stream=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Ensure FFmpeg
+      - name: Ensure FFmpeg & aria2c (Fast Download)
         if: steps.check.outputs.run_stream == 'true'
         run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          NEED_PKG=""
+          command -v ffmpeg >/dev/null 2>&1 || NEED_PKG="$NEED_PKG ffmpeg"
+          command -v aria2c >/dev/null 2>&1 || NEED_PKG="$NEED_PKG aria2"
+          if [ -n "$NEED_PKG" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq $NEED_PKG
           fi
 
-      - name: Download & Fix Timestamps
+      - name: Fast Download (16x aria2c + curl fallback) & Fix Timestamps
         if: steps.check.outputs.run_stream == 'true'
         env:
           MP4_URL: ${{ inputs.url }}
         run: |
           rm -f /tmp/raw.mp4 /tmp/live.mp4
-          curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
+          echo "Downloading with aria2c (16 parallel connections)..."
+          if command -v aria2c >/dev/null 2>&1; then
+            aria2c -x 16 -s 16 -k 1M --file-allocation=none \
+              --max-tries=6 --retry-wait=3 --continue=true \
+              --summary-interval=5 --allow-overwrite=true \
+              -d /tmp -o raw.mp4 "$MP4_URL" || {
+                echo "aria2c failed, falling back to curl..."
+                rm -f /tmp/raw.mp4 /tmp/raw.mp4.aria2
+                curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
+              }
+          else
+            curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
+          fi
           ls -lh /tmp/raw.mp4
           # 1-second clean remux so PTS always starts cleanly at 0.000
           ffmpeg -hide_banner -loglevel warning -fflags +genpts -i /tmp/raw.mp4 \
