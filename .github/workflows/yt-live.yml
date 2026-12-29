@@ -76,8 +76,8 @@ jobs:
             curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
           fi
           ls -lh /tmp/raw.mp4
-          # 1-second clean remux so PTS always starts cleanly at 0.000
-          ffmpeg -hide_banner -loglevel warning -fflags +genpts -i /tmp/raw.mp4 \
+          # 1-second clean remux ignoring broken DTS so PTS starts cleanly at 0.000
+          ffmpeg -hide_banner -loglevel warning -fflags +genpts+igndts -i /tmp/raw.mp4 \
             -c copy -avoid_negative_ts make_zero -movflags +faststart /tmp/live.mp4
           rm -f /tmp/raw.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 /tmp/live.mp4 || true
@@ -120,12 +120,14 @@ jobs:
             echo "Stream attempt $attempt/$MAX_ATTEMPTS (offset=${OFFSET}s)..."
             START_TS=$(date +%s)
             set +e
-            # ultrafast + true 2500k CBR + strict 2s keyframe (-g 60) = ZERO lag + 100% GREEN YouTube Stream Health!
-            ffmpeg -hide_banner -loglevel warning -re $LOOP_ARGS $SS_ARGS -i /tmp/live.mp4 \
-              -c:v libx264 -preset ultrafast -threads 0 -r 30 \
+            # Fix VFR / broken phone MP4 timestamps: -fflags +genpts+igndts + -fps_mode cfr + -af aresample=async=1:first_pts=0
+            ffmpeg -hide_banner -loglevel warning -fflags +genpts+igndts -re $LOOP_ARGS $SS_ARGS -i /tmp/live.mp4 \
+              -fps_mode cfr -r 30 \
+              -c:v libx264 -preset ultrafast -threads 0 \
               -b:v 2500k -minrate 2500k -maxrate 2500k -bufsize 5000k \
               -x264-params "nal-hrd=cbr:force-cfr=1" \
               -pix_fmt yuv420p -g 60 -keyint_min 60 -sc_threshold 0 \
+              -af "aresample=async=1:first_pts=0" \
               -c:a aac -b:a 128k -ar 44100 -ac 2 \
               -rw_timeout 15000000 \
               -flvflags no_duration_filesize \
