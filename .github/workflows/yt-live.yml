@@ -56,33 +56,35 @@ jobs:
             sudo apt-get update -qq && sudo apt-get install -y -qq $NEED_PKG
           fi
 
-      - name: Fast Download (16x aria2c + curl fallback) & Fix Timestamps
+      - name: Safe Fast Download (8x aria2c + curl fallback) & Fix Timestamps
         if: steps.check.outputs.run_stream == 'true'
         env:
           MP4_URL: ${{ inputs.url }}
         run: |
-          rm -f /tmp/raw.mp4 /tmp/live.mp4
-          echo "Downloading with aria2c (16 parallel connections)..."
+          rm -f /tmp/raw.mp4 /tmp/live.mp4 /tmp/raw.mp4.aria2
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+          echo "Downloading MP4: $MP4_URL"
           if command -v aria2c >/dev/null 2>&1; then
-            aria2c -x 16 -s 16 -k 1M --file-allocation=none \
+            aria2c -x 8 -s 8 -k 1M --file-allocation=none \
+              --user-agent="$UA" \
               --max-tries=6 --retry-wait=3 --continue=true \
               --summary-interval=5 --allow-overwrite=true \
               -d /tmp -o raw.mp4 "$MP4_URL" || {
                 echo "aria2c failed, falling back to curl..."
                 rm -f /tmp/raw.mp4 /tmp/raw.mp4.aria2
-                curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
+                curl -fSL -A "$UA" --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
               }
           else
-            curl -fSL --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
+            curl -fSL -A "$UA" --retry 6 --retry-all-errors --retry-delay 4 -C - -o /tmp/raw.mp4 "$MP4_URL"
           fi
           ls -lh /tmp/raw.mp4
-          # 1-second clean remux ignoring broken DTS so PTS starts cleanly at 0.000
+          # Clean remux ignoring broken DTS so PTS starts cleanly at 0.000
           ffmpeg -hide_banner -loglevel warning -fflags +genpts+igndts -i /tmp/raw.mp4 \
             -c copy -avoid_negative_ts make_zero -movflags +faststart /tmp/live.mp4
           rm -f /tmp/raw.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 /tmp/live.mp4 || true
 
-      - name: Stream Local MP4 to YouTube Live (Green Health • 2s Keyframes • 2500k CBR)
+      - name: Stream Local MP4 to YouTube Live (Green Health • CFR • 2500k CBR)
         if: steps.check.outputs.run_stream == 'true'
         env:
           YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
@@ -120,7 +122,7 @@ jobs:
             echo "Stream attempt $attempt/$MAX_ATTEMPTS (offset=${OFFSET}s)..."
             START_TS=$(date +%s)
             set +e
-            # Fix VFR / broken phone MP4 timestamps: -fflags +genpts+igndts + -fps_mode cfr + -af aresample=async=1:first_pts=0
+            # Fix VFR / broken phone MP4 timestamps + guarantee smooth Green YouTube Stream Health
             ffmpeg -hide_banner -loglevel warning -fflags +genpts+igndts -re $LOOP_ARGS $SS_ARGS -i /tmp/live.mp4 \
               -fps_mode cfr -r 30 \
               -c:v libx264 -preset ultrafast -threads 0 \
